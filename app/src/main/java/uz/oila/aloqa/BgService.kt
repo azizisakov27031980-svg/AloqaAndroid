@@ -8,7 +8,7 @@ import java.net.URL
 
 class BgService : Service() {
     private var running = true
-    private var lastHash = ""
+    private var lastAlertTime = 0L
     private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -25,35 +25,34 @@ class BgService : Service() {
         Thread {
             while (running) {
                 val myId = getSharedPreferences("oila", MODE_PRIVATE).getString("my_id", "") ?: ""
-                if (myId.isNotEmpty() && !MainActivity.isForeground) {
+                if (myId.isNotEmpty() && !MainActivity.isForeground && !MainActivity.inCall) {
                     try {
                         val conn = URL("$dbUrl/inbox/$myId.json").openConnection() as HttpURLConnection
                         conn.connectTimeout = 5000
                         if (conn.responseCode == 200) {
                             val txt = conn.inputStream.bufferedReader().readText()
-                            if (txt != "null" && txt.isNotEmpty() && txt != lastHash) {
-                                lastHash = txt
-                                val isCall = txt.contains("\"offer\"")
+                            val hasOffer = txt.contains("\"offer\"")
+                            val hasMsg = txt.contains("\"msg\"") || txt.contains("\"img\"") || txt.contains("\"aud\"") || txt.contains("\"file\"")
+                            val now = System.currentTimeMillis()
+                            if ((hasOffer || hasMsg) && (now - lastAlertTime > 6000)) {
+                                lastAlertTime = now
                                 alertCall(
-                                    if (isCall) "Kiruvchi qongiroq!" else "Yangi xabar keldi",
+                                    if (hasOffer) "Kiruvchi qongiroq!" else "Yangi xabar keldi",
                                     "Aloqaga chiqish uchun bosing",
-                                    isCall
+                                    hasOffer
                                 )
-                            } else if (txt == "null" || txt.isEmpty()) {
-                                lastHash = ""
                             }
                         }
                     } catch (_: Exception) {}
-                } else if (MainActivity.isForeground) {
-                    lastHash = ""
                 }
-                Thread.sleep(2000)
+                Thread.sleep(2500)
             }
         }.start()
         return START_STICKY
     }
 
     private fun alertCall(title: String, msg: String, isCall: Boolean) {
+        if (MainActivity.inCall) return
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
