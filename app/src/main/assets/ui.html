@@ -83,7 +83,7 @@ body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
  </div>
 </div>
 <script>
-var DB = 'https://' + 'oila-aloqa-default-rtdb' + '.firebaseio.com';
+var DB = ['https://', 'oila-aloqa', '-default-rtdb.', 'firebaseio.com'].join('');
 var id = localStorage.getItem('oila_id');
 if (!id) { id = String(Math.floor(100000 + Math.random() * 900000)); localStorage.setItem('oila_id', id); }
 document.getElementById('id').innerText = id;
@@ -256,7 +256,7 @@ function handleSignal(d) {
 function mkPc(to) {
   pc = new RTCPeerConnection({
     iceServers: [
-      { urls: 'stun:' + 'https://google.com' },
+      { urls: ['stun:', 'stun.l.', 'google.com:19302'].join('') },
       { urls: 'turn:' + 'openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
       { urls: 'turn:' + 'openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
     ]
