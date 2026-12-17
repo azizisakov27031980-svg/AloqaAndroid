@@ -1,28 +1,36 @@
-﻿package uz.oila.aloqa
+package uz.oila.aloqa
 import android.Manifest
 import android.content.Intent
+import android.media.AudioManager
 import android.os.*
 import android.webkit.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import java.net.HttpURLConnection
+import java.net.ServerSocket
 import java.net.URL
-import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
     companion object { var isForeground = false }
     private lateinit var wv: WebView
     private var active = true
-    private val dbUrl = "https://" + "oila-aloqa-default-rtdb" + ".firebaseio.com"
+    private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ActivityCompat.requestPermissions(this, arrayOf(
-            Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA, Manifest.permission.POST_NOTIFICATIONS
+            Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA,
+            Manifest.permission.MODIFY_AUDIO_SETTINGS, Manifest.permission.POST_NOTIFICATIONS
         ), 1)
+
+        val am = getSystemService(AUDIO_SERVICE) as AudioManager
+        am.mode = AudioManager.MODE_IN_COMMUNICATION
+        am.isSpeakerphoneOn = true
 
         val svc = Intent(this, BgService::class.java)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc)
+
+        startLocalBridge()
 
         wv = WebView(this)
         setContentView(wv)
@@ -39,60 +47,68 @@ class MainActivity : AppCompatActivity() {
                 if (msg.startsWith("SET_MY_ID:")) {
                     val id = msg.removePrefix("SET_MY_ID:").trim()
                     getSharedPreferences("oila", MODE_PRIVATE).edit().putString("my_id", id).apply()
-                } else if (msg.startsWith("SEND_SIG:")) {
-                    sendFirebase(msg.removePrefix("SEND_SIG:").trim())
                 }
                 return true
             }
         }
-        wv.loadUrl("file:///android_asset/ui.html")
-        startPoll()
+        wv.loadUrl("http://localhost:18765/")
     }
 
-    private fun sendFirebase(raw: String) {
+    private fun startLocalBridge() {
         Thread {
             try {
-                val obj = JSONObject(raw)
-                val to = obj.optString("to", "")
-                obj.remove("to")
-                if (to.isNotEmpty()) {
-                    val conn = URL("$dbUrl/inbox/$to.json").openConnection() as HttpURLConnection
-                    conn.requestMethod = "POST"
-                    conn.doOutput = true
-                    conn.outputStream.write(obj.toString().toByteArray())
-                    conn.responseCode
-                }
-            } catch (_: Exception) {}
-        }.start()
-    }
-
-    private fun startPoll() {
-        Thread {
-            while (active) {
-                val myId = getSharedPreferences("oila", MODE_PRIVATE).getString("my_id", "") ?: ""
-                if (myId.isNotEmpty()) {
-                    try {
-                        val conn = URL("$dbUrl/inbox/$myId.json").openConnection() as HttpURLConnection
-                        conn.connectTimeout = 5000
-                        if (conn.responseCode == 200) {
-                            runOnUiThread { wv.evaluateJavascript("setNetStatus(true);", null) }
-                            val txt = conn.inputStream.bufferedReader().readText()
-                            if (txt != "null" && txt.isNotEmpty()) {
-                                val del = URL("$dbUrl/inbox/$myId.json").openConnection() as HttpURLConnection
-                                del.requestMethod = "DELETE"; del.responseCode
-                                val json = JSONObject(txt)
-                                val keys = json.keys()
-                                while (keys.hasNext()) {
-                                    val item = json.getJSONObject(keys.next()).toString()
-                                    val safe = JSONObject.quote(item)
-                                    runOnUiThread { wv.evaluateJavascript("onIncomingData($safe);", null) }
+                val server = ServerSocket(18765)
+                while (active) {
+                    val sock = server.accept()
+                    Thread {
+                        try {
+                            val inp = sock.getInputStream().bufferedReader()
+                            val first = inp.readLine() ?: return@Thread
+                            val parts = first.split(" ")
+                            val method = parts[0]
+                            val path = parts[1]
+                            var len = 0
+                            var line: String?
+                            while (inp.readLine().also { line = it } != null && line!!.isNotEmpty()) {
+                                if (line!!.lowercase().startsWith("content-length:")) {
+                                    len = line!!.substringAfter(":").trim().toInt()
                                 }
                             }
-                        } else { runOnUiThread { wv.evaluateJavascript("setNetStatus(false);", null) } }
-                    } catch (_: Exception) { runOnUiThread { wv.evaluateJavascript("setNetStatus(false);", null) } }
+                            val body = if (len > 0) {
+                                val buf = CharArray(len)
+                                var read = 0
+                                while (read < len) {
+                                    val r = inp.read(buf, read, len - read)
+                                    if (r == -1) break
+                                    read += r
+                                }
+                                String(buf, 0, read)
+                            } else ""
+
+                            val out = sock.getOutputStream()
+                            if (method == "GET" && (path == "/" || path == "/ui.html")) {
+                                val html = assets.open("ui.html").readBytes()
+                                out.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${html.size}\r\n\r\n".toByteArray())
+                                out.write(html)
+                            } else {
+                                val conn = URL(dbUrl + path).openConnection() as HttpURLConnection
+                                conn.requestMethod = method
+                                conn.connectTimeout = 5000
+                                if (method == "POST") {
+                                    conn.doOutput = true
+                                    conn.outputStream.write(body.toByteArray(Charsets.UTF_8))
+                                }
+                                val code = conn.responseCode
+                                val resp = if (code in 200..299) conn.inputStream.readBytes() else ByteArray(0)
+                                out.write("HTTP/1.1 $code OK\r\nContent-Type: application/json\r\nContent-Length: ${resp.size}\r\n\r\n".toByteArray())
+                                out.write(resp)
+                            }
+                            out.flush()
+                            sock.close()
+                        } catch (_: Exception) { try { sock.close() } catch (_: Exception) {} }
+                    }.start()
                 }
-                Thread.sleep(1200)
-            }
+            } catch (_: Exception) {}
         }.start()
     }
 
