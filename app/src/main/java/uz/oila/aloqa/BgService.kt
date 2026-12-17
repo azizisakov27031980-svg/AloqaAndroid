@@ -100,8 +100,11 @@ class BgService : Service() {
     private fun playBgRing() {
         try {
             if (bgRing?.isPlaying == true) return
-            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            val prefs = getSharedPreferences("oila", MODE_PRIVATE)
+            val curStr = prefs.getString("call_ring_uri", null)
+            val uri = if (curStr != null) android.net.Uri.parse(curStr) else RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
             bgRing = RingtoneManager.getRingtone(applicationContext, uri)
+            if (Build.VERSION.SDK_INT >= 28) bgRing?.isLooping = true
             bgRing?.play()
         } catch (_: Exception) {}
     }
@@ -116,16 +119,16 @@ class BgService : Service() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val pi = PendingIntent.getActivity(this, 2, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val chId = if (isCall) "call_ch_v2" else "msg_ch_v2"
+        val chId = if (isCall) "call_ch_v3" else "msg_ch_v3"
         val b = NotificationCompat.Builder(this, chId)
             .setContentTitle(title)
             .setContentText(msg)
             .setStyle(NotificationCompat.BigTextStyle().bigText(msg))
             .setSmallIcon(if (isCall) android.R.drawable.sym_call_incoming else android.R.drawable.sym_action_chat)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(if (isCall) NotificationCompat.CATEGORY_CALL else NotificationCompat.CATEGORY_MESSAGE)
-            .setAutoCancel(true)
+            .setAutoCancel(!isCall)
+            .setOngoing(isCall)
             .setContentIntent(pi)
 
         if (isCall) {
@@ -137,15 +140,17 @@ class BgService : Service() {
             b.addAction(android.R.drawable.ic_menu_close_clear_cancel, "❌ Rad etish", rejPi)
             b.setFullScreenIntent(pi, true)
         }
-        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(2, b.build())
+        val built = b.build()
+        if (isCall) built.flags = built.flags or Notification.FLAG_INSISTENT or Notification.FLAG_NO_CLEAR
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(2, built)
     }
 
     private fun createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             nm.createNotificationChannel(NotificationChannel("bg_ch", "Fon xizmati", NotificationManager.IMPORTANCE_LOW))
-            val msgCh = NotificationChannel("msg_ch_v2", "Yangi xabarlar", NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) }
-            val callCh = NotificationChannel("call_ch_v2", "Kiruvchi qongiroqlar", NotificationManager.IMPORTANCE_HIGH).apply {
+            val msgCh = NotificationChannel("msg_ch_v3", "Yangi xabarlar", NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) }
+            val callCh = NotificationChannel("call_ch_v3", "Kiruvchi qongiroqlar", NotificationManager.IMPORTANCE_HIGH).apply {
                 enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
             nm.createNotificationChannel(msgCh)
