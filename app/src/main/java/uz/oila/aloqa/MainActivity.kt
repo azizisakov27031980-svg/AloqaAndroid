@@ -6,6 +6,7 @@ import android.os.*
 import android.webkit.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
+import java.io.DataInputStream
 import java.net.HttpURLConnection
 import java.net.ServerSocket
 import java.net.URL
@@ -15,6 +16,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var wv: WebView
     private var active = true
     private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
+    private val port = 18765
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,39 +53,36 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
         }
-        wv.loadUrl("http://localhost:18765/")
+        wv.loadUrl("http://" + "localhost:" + port + "/")
     }
 
     private fun startLocalBridge() {
         Thread {
             try {
-                val server = ServerSocket(18765)
+                val server = ServerSocket(port)
                 while (active) {
                     val sock = server.accept()
                     Thread {
                         try {
-                            val inp = sock.getInputStream().bufferedReader()
-                            val first = inp.readLine() ?: return@Thread
-                            val parts = first.split(" ")
+                            val rawIn = DataInputStream(sock.getInputStream())
+                            val headerLines = mutableListOf<String>()
+                            while (true) {
+                                val line = rawIn.readLine() ?: break
+                                if (line.isEmpty()) break
+                                headerLines.add(line)
+                            }
+                            if (headerLines.isEmpty()) return@Thread
+                            val parts = headerLines[0].split(" ")
                             val method = parts[0]
                             val path = parts[1]
                             var len = 0
-                            var line: String?
-                            while (inp.readLine().also { line = it } != null && line!!.isNotEmpty()) {
-                                if (line!!.lowercase().startsWith("content-length:")) {
-                                    len = line!!.substringAfter(":").trim().toInt()
+                            for (h in headerLines) {
+                                if (h.lowercase().startsWith("content-length:")) {
+                                    len = h.substringAfter(":").trim().toInt()
                                 }
                             }
-                            val body = if (len > 0) {
-                                val buf = CharArray(len)
-                                var read = 0
-                                while (read < len) {
-                                    val r = inp.read(buf, read, len - read)
-                                    if (r == -1) break
-                                    read += r
-                                }
-                                String(buf, 0, read)
-                            } else ""
+                            val bodyBytes = ByteArray(len)
+                            if (len > 0) rawIn.readFully(bodyBytes)
 
                             val out = sock.getOutputStream()
                             if (method == "GET" && (path == "/" || path == "/ui.html")) {
@@ -96,7 +95,7 @@ class MainActivity : AppCompatActivity() {
                                 conn.connectTimeout = 5000
                                 if (method == "POST") {
                                     conn.doOutput = true
-                                    conn.outputStream.write(body.toByteArray(Charsets.UTF_8))
+                                    conn.outputStream.write(bodyBytes)
                                 }
                                 val code = conn.responseCode
                                 val resp = if (code in 200..299) conn.inputStream.readBytes() else ByteArray(0)
