@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="uz">
 <head>
 <meta charset="UTF-8">
@@ -40,7 +40,7 @@ body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
 @media(max-width:720px){.sb{width:100%}.main{display:none;width:100%}.bk{display:inline-block}body.op .sb{display:none}body.op .main{display:flex}}
 </style>
 </head>
- <body>
+<body>
 <div class="sb">
  <div class="bar"><div><span class="dot" id="dt"></span><span id="st">Ulanmoqda...</span></div><div class="id-btn" onclick="cp()">ID: <span id="id">...</span></div></div>
  <div class="top"><input id="q" placeholder="Qidirish..." oninput="dr()"><button class="btn" onclick="document.getElementById('af').classList.toggle('show')">+</button></div>
@@ -60,9 +60,9 @@ body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
  </div>
  <div class="msgs" id="ma"><div class="empty">Chapdan kontaktni tanlang yoki + bosing</div></div>
  <div class="ib" id="ib">
-  <label class="btn" style="padding:7px 10px;background:#242f3d">📷<input type="file" accept="image/*" style="display:none" onchange="sendImg(this)"></label>
+  <label class="btn" style="padding:7px 10px;background:#242f3d">рџ“·<input type="file" accept="image/*" style="display:none" onchange="sendImg(this)"></label>
   <input type="text" id="mi" placeholder="Xabar yozing..." onkeypress="if(event.key==='Enter')sm()">
-  <button class="btn" onclick="sm()">➤</button>
+  <button class="btn" onclick="sm()">вћ¤</button>
  </div>
 </div>
 <div class="info" id="ip">
@@ -83,7 +83,7 @@ body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
  </div>
 </div>
 <script>
-var DB = ['https://', 'oila-aloqa', '-default-rtdb.', 'firebaseio.com'].join('');
+var DB = 'http://localhost:18765';
 var id = localStorage.getItem('oila_id');
 if (!id) { id = String(Math.floor(100000 + Math.random() * 900000)); localStorage.setItem('oila_id', id); }
 document.getElementById('id').innerText = id;
@@ -101,7 +101,7 @@ function dr() {
   for (var i = 0; i < l.length; i++) {
     if (l[i].n.toLowerCase().indexOf(query) !== -1 || l[i].i.indexOf(query) !== -1) {
       var arr = h[l[i].i] || [], last = arr.length ? arr[arr.length-1] : null;
-      var sub = last ? (last.img ? '📷 Rasm' : last.t) : 'ID: ' + l[i].i;
+      var sub = last ? (last.img ? 'рџ“· Rasm' : last.t) : 'ID: ' + l[i].i;
       listEl.innerHTML += '<div class="item' + (i === c ? ' act' : '') + '" onclick="op(' + i + ')"><div class="av">' + l[i].n[0].toUpperCase() + '</div><div style="flex:1;overflow:hidden"><div style="display:flex;justify-content:space-between"><b>' + l[i].n + '</b><span style="font-size:11px;color:#8ea8c3">' + (last?last.tm:'') + '</span></div><div style="font-size:12px;color:#8ea8c3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + sub + '</div></div></div>';
     }
   }
@@ -151,7 +151,7 @@ function dm() {
   var arr = h[l[c].i] || [];
   for (var i = 0; i < arr.length; i++) {
     var content = arr[i].img ? '<img src="' + arr[i].t + '">' : arr[i].t;
-    ma.innerHTML += '<div class="m ' + arr[i].s + '">' + content + '<span class="tm">' + arr[i].tm + (arr[i].s==='me'?' ✓✓':'') + '</span></div>';
+    ma.innerHTML += '<div class="m ' + arr[i].s + '">' + content + '<span class="tm">' + arr[i].tm + (arr[i].s==='me'?' вњ“вњ“':'') + '</span></div>';
   }
   ma.scrollTop = ma.scrollHeight;
 }
@@ -240,10 +240,10 @@ function handleSignal(d) {
     document.getElementById('cs').innerText = incVid ? 'Kiruvchi video qongiroq...' : 'Kiruvchi ovozli qongiroq...';
     document.getElementById('ab').style.display = 'block';
     document.getElementById('md').classList.add('show');
-    sv(remId, incVid ? '📹 Kiruvchi video qongiroq' : '📞 Kiruvchi ovozli qongiroq', 'th', false); sr(1);
+    sv(remId, incVid ? 'рџ“№ Kiruvchi video qongiroq' : 'рџ“ћ Kiruvchi ovozli qongiroq', 'th', false); sr(1);
   }
   if (d.tp === 'answer' && pc) {
-    clearInterval(rg); document.getElementById('cs').innerText = 'Aloqada ✅';
+    clearInterval(rg); document.getElementById('cs').innerText = 'Aloqada вњ…';
     pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: d.sdp })).then(flushCands);
   }
   if (d.tp === 'cand') {
@@ -280,7 +280,7 @@ function cl(withVideo) {
     document.getElementById('cs').innerText = withVideo ? 'Video qongiroq...' : 'Ovozli qongiroq...';
     document.getElementById('ab').style.display = 'none';
     document.getElementById('md').classList.add('show');
-    sv(remId, withVideo ? '📹 Chiquvchi video qongiroq' : '📞 Chiquvchi ovozli qongiroq', 'me', false); sr(0);
+    sv(remId, withVideo ? 'рџ“№ Chiquvchi video qongiroq' : 'рџ“ћ Chiquvchi ovozli qongiroq', 'me', false); sr(0);
     mkPc(remId);
     pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o.sdp, vid: withVideo }); }); });
   }).catch(function() { alert('Mikrofon yoki kameraga ruxsat bering!'); });
@@ -292,7 +292,7 @@ function an() {
     ls = s;
     if (incVid) { var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block'; document.getElementById('vb').style.background = '#2b5278'; }
     document.getElementById('ab').style.display = 'none';
-    document.getElementById('cs').innerText = 'Aloqada ✅';
+    document.getElementById('cs').innerText = 'Aloqada вњ…';
     mkPc(remId);
     pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: offSdp })).then(function() {
       flushCands();
@@ -329,4 +329,6 @@ pollDb();
 </script>
 </body>
 </html>
+
+
 
