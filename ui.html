@@ -1007,8 +1007,74 @@ function toggleCallRec() {
   }
 }
 </script>
+<style>
+#imgMod{position:fixed !important;inset:0 !important;background:rgba(0,0,0,0.92) !important;z-index:200 !important;flex-direction:column !important;align-items:center !important;justify-content:center !important;padding:16px !important}
+#cInfoMod{position:fixed !important;inset:0 !important;background:rgba(0,0,0,0.85) !important;z-index:190 !important;align-items:center !important;justify-content:center !important;padding:16px !important}
+</style>
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+  var im = document.getElementById('imgMod');
+  if (im) {
+    im.innerHTML = '<button class="btn" style="position:absolute;top:16px;right:16px;background:#ff3b30;font-size:18px;padding:6px 13px;z-index:10" onclick="document.getElementById(\'imgMod\').style.display=\'none\'">✕</button>' +
+      '<img id="bigImg" style="max-width:95%;max-height:74vh;border-radius:12px;object-fit:contain">' +
+      '<div style="display:flex;gap:14px;margin-top:16px">' +
+      '<button class="btn" style="background:#00c853;padding:10px 18px" onclick="downloadCurrentImg()">⬇ Yuklash</button>' +
+      '<button class="btn" style="background:#ff3b30;padding:10px 18px" onclick="document.getElementById(\'imgMod\').style.display=\'none\'">Yopish</button></div>';
+  }
+  var ci = document.getElementById('cInfoMod');
+  if (ci) {
+    ci.innerHTML = '<div class="pop-box" style="text-align:center;gap:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px;color:var(--sub)">Kontakt profili</span><button class="btn" style="background:#ff3b30;padding:4px 10px" onclick="document.getElementById(\'cInfoMod\').style.display=\'none\'">✕</button></div>' +
+      '<div class="av" style="width:84px;height:84px;margin:0 auto;font-size:18px" id="ciAv">U</div>' +
+      '<h3 id="ciName"></h3><p id="ciPhone" style="color:#6ab2f2;font-weight:bold"></p><p id="ciStat" style="font-size:13px;color:var(--sub)"></p>' +
+      '<a id="simCallBtn" class="btn" style="background:#00c853;text-decoration:none;display:block;padding:11px">📱 Oddiy telefon orqali qongiroq (SIM)</a>' +
+      '<button class="btn" id="vipToggleBtn" style="background:#ff9800;padding:11px" onclick="toggleVip()">⭐ VIP ustuvorlik</button>' +
+      '<button class="btn" style="background:var(--inp);color:var(--txt);padding:11px" onclick="clearChat()">🗑️ Chatni tozalash</button>' +
+      '<div style="border-top:1px solid var(--brd);padding-top:10px;margin-top:4px"><button class="btn" style="background:#ff3b30;width:100%;padding:11px" onclick="if(confirm(\'Haqiqatan ham ushbu kontaktni ochirasizmi?\')) dl()">🗑️ Kontaktni ochirish</button></div></div>';
+  }
+  var rs = document.getElementById('ringSel');
+  if (rs && !rs.querySelector('option[value="sys"]')) {
+    rs.insertAdjacentHTML('afterbegin', '<option value="sys">0. Telefonning oz ringtoni</option>');
+    rs.insertAdjacentHTML('afterend', '<div style="display:flex;gap:6px"><button class="btn" style="flex:1;background:#242f3d;font-size:12px" onclick="if(window.Android)Android.pickSystemRingtone(true)">📞 Tel chaqiruv musiqasi</button><button class="btn" style="flex:1;background:#242f3d;font-size:12px" onclick="if(window.Android)Android.pickSystemRingtone(false)">💬 Tel xabar musiqasi</button></div>');
+  }
+});
+
+openImg = function(src) {
+  var im = document.getElementById('imgMod');
+  im.style.display = 'flex';
+  document.getElementById('bigImg').src = src;
+};
+
+var recTargetChat = '';
+toggleCallRec = function() {
+  var btn = document.getElementById('recCallBtn');
+  if (!callRec) {
+    if (!ls) { alert('Avval aloqa ulansin!'); return; }
+    recTargetChat = remId || activeChatId;
+    callRecChunks = [];
+    callRec = new MediaRecorder(ls);
+    callRec.ondataavailable = function(e) { if (e.data.size > 0) callRecChunks.push(e.data); };
+    callRec.onstop = function() {
+      var b = new Blob(callRecChunks, { type: 'audio/webm' });
+      var r = new FileReader();
+      r.onload = function(ev) {
+        if (recTargetChat) sv(recTargetChat, ev.target.result, 'me', 'aud', '', genMid());
+        alert('Suhbat yozib olindi va chatga saqlandi!');
+      };
+      r.readAsDataURL(b);
+      callRec = null;
+    };
+    callRec.start();
+    btn.classList.add('rec-on');
+  } else {
+    callRec.stop();
+    btn.classList.remove('rec-on');
+  }
+};
+</script>
 </body>
 </html>
+
 
 
 
