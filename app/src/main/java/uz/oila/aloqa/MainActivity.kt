@@ -1,13 +1,19 @@
 package uz.oila.aloqa
 import android.Manifest
 import android.app.Activity
+import android.content.ContentValues
 import android.content.Intent
 import android.media.AudioManager
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.*
+import android.provider.MediaStore
 import android.speech.tts.TextToSpeech
+import android.util.Base64
 import android.view.KeyEvent
 import android.webkit.*
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -31,7 +37,68 @@ class MainActivity : AppCompatActivity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var tts: TextToSpeech? = null
     private lateinit var audioManager: AudioManager
+    private var sysRingtone: Ringtone? = null
 
+    inner class WebBridge {
+        @JavascriptInterface
+        fun saveFile(dataUrl: String, fileName: String) {
+            try {
+                val base64Part = dataUrl.substringAfter(",")
+                val bytes = Base64.decode(base64Part, Base64.DEFAULT)
+                val mime = dataUrl.substringAfter("data:").substringBefore(";")
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                        put(MediaStore.Downloads.MIME_TYPE, mime)
+                        put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    }
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    if (uri != null) {
+                        contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                    }
+                } else {
+                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    java.io.File(dir, fileName).writeBytes(bytes)
+                }
+                runOnUiThread { Toast.makeText(this@MainActivity, "Saqlandi: $fileName", Toast.LENGTH_LONG).show() }
+            } catch (_: Exception) {
+                runOnUiThread { Toast.makeText(this@MainActivity, "Saqlashda xato!", Toast.LENGTH_SHORT).show() }
+            }
+        }
+
+        @JavascriptInterface
+        fun pickSystemRingtone(isCall: Boolean) {
+            val prefs = getSharedPreferences("oila", MODE_PRIVATE)
+            val key = if (isCall) "call_ring_uri" else "msg_ring_uri"
+            val curStr = prefs.getString(key, null)
+            val curUri = if (curStr != null) Uri.parse(curStr) else RingtoneManager.getDefaultUri(if (isCall) RingtoneManager.TYPE_RINGTONE else RingtoneManager.TYPE_NOTIFICATION)
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, if (isCall) RingtoneManager.TYPE_RINGTONE else RingtoneManager.TYPE_NOTIFICATION)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, if (isCall) "Chaqiruv melodiyasi" else "Xabar melodiyasi")
+                putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, curUri)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            }
+            startActivityForResult(intent, if (isCall) 201 else 202)
+        }
+
+        @JavascriptInterface
+        fun playSystemSound(isCall: Boolean) {
+            stopSystemSound()
+            try {
+                val prefs = getSharedPreferences("oila", MODE_PRIVATE)
+                val key = if (isCall) "call_ring_uri" else "msg_ring_uri"
+                val curStr = prefs.getString(key, null)
+                val uri = if (curStr != null) Uri.parse(curStr) else RingtoneManager.getDefaultUri(if (isCall) RingtoneManager.TYPE_RINGTONE else RingtoneManager.TYPE_NOTIFICATION)
+                sysRingtone = RingtoneManager.getRingtone(applicationContext, uri)
+                sysRingtone?.play()
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun stopSystemSound() {
+            try { sysRingtone?.stop() } catch (_: Exception) {}
+        }
+    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ActivityCompat.requestPermissions(this, arrayOf(
@@ -41,7 +108,12 @@ class MainActivity : AppCompatActivity() {
         ), 1)
 
         tts = TextToSpeech(this) { status ->
-            if (status == TextToSpeech.SUCCESS) { tts?.language = Locale("uz", "UZ") }
+            if (status == TextToSpeech.SUCCESS) {
+                val res = tts?.setLanguage(Locale("uz", "UZ"))
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.language = Locale("tr", "TR")
+                }
+            }
         }
 
         audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
@@ -55,6 +127,7 @@ class MainActivity : AppCompatActivity() {
 
         wv = WebView(this)
         setContentView(wv)
+        wv.addJavascriptInterface(WebBridge(), "Android")
         wv.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -107,7 +180,6 @@ class MainActivity : AppCompatActivity() {
             }
         })
     }
-
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIncomingIntent(intent) }
 
     private fun handleIncomingIntent(intent: Intent?) {
@@ -131,6 +203,11 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == 101) {
             val res = if (resultCode == Activity.RESULT_OK && data?.data != null) arrayOf(data.data!!) else null
             fileCallback?.onReceiveValue(res); fileCallback = null
+        } else if ((requestCode == 201 || requestCode == 202) && resultCode == Activity.RESULT_OK) {
+            val uri: Uri? = data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            val key = if (requestCode == 201) "call_ring_uri" else "msg_ring_uri"
+            getSharedPreferences("oila", MODE_PRIVATE).edit().putString(key, uri?.toString()).apply()
+            Toast.makeText(this, "Melodiya saqlandi!", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -190,7 +267,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() { super.onResume(); isForeground = true }
     override fun onPause() { super.onPause(); isForeground = false }
     override fun onDestroy() {
-        active = false; tts?.shutdown()
+        active = false; tts?.shutdown(); WebBridge().stopSystemSound()
         try { serverSocket?.close() } catch (_: Exception) {}
         super.onDestroy()
     }
