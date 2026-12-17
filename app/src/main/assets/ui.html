@@ -1,901 +1,197 @@
-﻿<!DOCTYPE html>
-<html lang="uz">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Oilaviy Aloqa Pro</title>
-<style>
-:root{--bg:#0e1621;--sb:#17212b;--bar:#131c24;--inp:#242f3d;--txt:#fff;--sub:#8ea8c3;--me:#2b5278;--th:#182533;--brd:#0a0f16;--fs:14.5px}
-body.light{--bg:#e5ddd5;--sb:#ffffff;--bar:#f0f2f5;--inp:#f0f2f5;--txt:#111b21;--sub:#667781;--me:#d9fdd3;--th:#ffffff;--brd:#d1d7db}
-body.big{--fs:18px}
-*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
-body{background:var(--bg);color:var(--txt);height:100vh;display:flex;overflow:hidden;font-size:var(--fs)}
-.sb{width:320px;background:var(--sb);display:flex;flex-direction:column;border-right:1px solid var(--brd);flex-shrink:0}
-.bar{padding:10px 12px;background:var(--bar);display:flex;justify-content:space-between;align-items:center;font-size:13px;border-bottom:1px solid var(--brd)}
-.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b30;margin-right:6px}.dot.on{background:#00e676}
-.tabs{display:flex;gap:4px;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--brd);overflow-x:auto}
-.tab{padding:5px 10px;border-radius:14px;font-size:12px;cursor:pointer;background:var(--inp);color:var(--sub);font-weight:bold;white-space:nowrap}
-.tab.act{background:#2b5278;color:#fff}
-.top{padding:8px 10px;display:flex;gap:6px}.top input{flex:1;background:var(--inp);border:none;color:var(--txt);padding:8px 13px;border-radius:18px;outline:none;font-size:14px}
-.btn{background:#2b5278;color:#fff;border:none;padding:8px 11px;border-radius:12px;cursor:pointer;font-weight:bold;font-size:13px}
-.btn:hover{opacity:0.9}
-.af{display:none;padding:10px;background:var(--bar);flex-direction:column;gap:8px;border-bottom:1px solid var(--brd)}.af.show{display:flex}
-.af input,.box-in{background:var(--inp);border:1px solid #2b5278;color:var(--txt);padding:9px;border-radius:8px;outline:none;font-size:14px;width:100%}
-.pane{flex:1;overflow-y:auto;display:none;flex-direction:column}.pane.show{display:flex}
-.item{padding:11px 14px;display:flex;align-items:center;gap:11px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,0.1)}
-.item:hover{background:rgba(128,128,128,0.1)}.item.act{background:rgba(43,82,120,0.35)}
-.av{position:relative;width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#00c853,#1565c0);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:16px;flex-shrink:0;text-align:center;padding:2px}
-.av img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.on-dot{position:absolute;bottom:1px;right:1px;width:12px;height:12px;border-radius:50%;background:#00e676;border:2px solid var(--sb);display:none}.on-dot.show{display:block}
-.bnav{display:flex;background:var(--bar);border-top:1px solid var(--brd);height:54px}
-.nb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--sub);cursor:pointer;gap:2px;font-weight:bold}
-.nb.act{color:#6ab2f2}
-.main{flex:1;display:flex;flex-direction:column;background:var(--bg);position:relative}
-.mh{height:58px;background:var(--sb);padding:0 12px;display:flex;align-items:center;justify-content:space-between;visibility:hidden;border-bottom:1px solid var(--brd)}
-.bk{display:none;margin-right:6px;padding:7px 10px;background:var(--inp);color:var(--txt)}
-.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
-.empty{margin:auto;background:var(--sb);padding:12px 20px;border-radius:20px;color:var(--sub);font-size:14px;text-align:center}
-.m{position:relative;max-width:78%;padding:9px 26px 9px 13px;border-radius:14px;line-height:1.4;word-wrap:break-word}
-.m a{color:#6ab2f2;text-decoration:underline}
-.me{align-self:flex-end;background:var(--me);border-bottom-right-radius:4px}
-.th{align-self:flex-start;background:var(--th);border-bottom-left-radius:4px}
-.m-acts{position:absolute;top:4px;right:6px;display:flex;gap:4px;font-size:12px;opacity:0.75}
-.m-acts span{cursor:pointer}.m-acts span:hover{opacity:1;color:#ff3b30}
-.tm{font-size:11px;color:var(--sub);float:right;margin-left:10px;margin-top:4px}
-.react-pill{display:inline-block;background:rgba(0,0,0,0.25);padding:2px 6px;border-radius:10px;font-size:12px;margin-top:4px}
-.m img{max-width:100%;max-height:230px;border-radius:10px;margin-top:4px;display:block;cursor:zoom-in}
-.m audio,.m video{max-width:220px;border-radius:10px;margin-top:4px;display:block}
-.rem-card{background:rgba(255,193,7,0.15);border:1px solid #ffc107;padding:8px 10px;border-radius:10px;margin-top:4px}
-.fcard{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,0.2);padding:8px 10px;border-radius:10px;margin-top:4px;text-decoration:none;color:inherit}
-.emoji-box{display:none;position:absolute;bottom:62px;left:10px;max-width:340px;background:var(--sb);border:1px solid #2b5278;border-radius:14px;padding:10px;flex-wrap:wrap;gap:6px;z-index:50}
-.emoji-box.show{display:flex}.em-btn{font-size:21px;cursor:pointer;padding:3px}
-.ib{height:56px;background:var(--sb);padding:8px;display:flex;align-items:center;gap:5px;visibility:hidden;border-top:1px solid var(--brd)}
-.ib input[type=text]{flex:1;background:transparent;border:none;color:var(--txt);font-size:15px;outline:none;min-width:40px}
-.rec-on{background:#ff3b30 !important;animation:pulse 1s infinite}
-@keyframes pulse{0%{opacity:1}50%{opacity:0.5}100%{opacity:1}}
-.mod,.lock-mod{position:fixed;inset:0;background:rgba(10,15,22,0.98);color:#fff;z-index:99;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:24px 16px}
-.mod.show,.lock-mod.show{display:flex}
-.pop-mod{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:95;display:none;align-items:center;justify-content:center;padding:16px} .old-pop{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:95;display:none;align-items:center;justify-content:center;padding:16px}
-.pop-mod.show{display:flex !important} .old-pops{display:flex}
-.pop-box{background:var(--sb);color:var(--txt);width:100%;max-width:380px;border-radius:16px;padding:18px;border:1px solid #2b5278;display:flex;flex-direction:column;gap:10px;max-height:90vh;overflow-y:auto}
-.vb{position:relative;width:100%;max-width:720px;flex:1;margin:14px 0;background:#17212b;border-radius:20px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #2b5278}
-#rv{width:100%;height:100%;object-fit:cover}#lv{position:absolute;bottom:14px;right:14px;width:105px;height:145px;border-radius:12px;object-fit:cover;border:2px solid #6ab2f2;display:none}
-.call-pulse{position:relative;width:140px;height:140px;border-radius:50%;background:linear-gradient(135deg,#00c853,#1565c0);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:bold;color:#fff;text-align:center;padding:10px;box-shadow:0 0 0 0 rgba(0,230,118,0.7);animation:ringWave 1.6s infinite}
-.call-pulse img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-@keyframes ringWave{0%{box-shadow:0 0 0 0 rgba(0,230,118,0.6)}70%{box-shadow:0 0 0 32px rgba(0,230,118,0)}100%{box-shadow:0 0 0 0 rgba(0,230,118,0)}}
-.cb{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}.cc{width:56px;height:56px;border-radius:50%;border:none;color:#fff;font-weight:bold;font-size:11px;cursor:pointer}
-@media(max-width:740px){.sb{width:100%}.main{display:none;width:100%}.bk{display:inline-block}body.op .sb{display:none}body.op .main{display:flex}}
-</style>
-</head><body>
-<div class="lock-mod" id="lockMod" style="justify-content:center;gap:14px">
- <h2>🔒 PIN-kodni kiriting</h2>
- <input id="pinInp" type="password" maxlength="4" class="box-in" style="max-width:180px;text-align:center;font-size:24px;letter-spacing:8px" placeholder="••••">
- <button class="btn" style="background:#00c853;padding:10px 28px" onclick="checkPin()">Kirish</button>
-</div>
+package uz.oila.aloqa
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.media.AudioManager
+import android.net.Uri
+import android.os.*
+import android.speech.tts.TextToSpeech
+import android.view.KeyEvent
+import android.webkit.*
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import java.io.DataInputStream
+import java.net.HttpURLConnection
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.URL
+import java.util.Locale
 
-<div class="pop-mod" id="regMod">
- <div class="pop-box" style="text-align:center">
-  <h2>📱 Oilaviy Aloqa Pro</h2>
-  <p style="font-size:13px;color:var(--sub)">Toliq telefon raqamingiz va ismingizni kiriting</p>
-  <input id="regName" class="box-in" placeholder="Ismingiz (masalan: Azizbek)">
-  <input id="regPhone" class="box-in" type="tel" value="+998" placeholder="+998901234567">
-  <button class="btn" style="background:#00c853;padding:11px" onclick="doRegister()">Boshlash</button>
- </div>
-</div>
-
-<div class="sb">
- <div class="bar">
-  <div><span class="dot" id="dt"></span><span id="st">Ulanmoqda...</span></div>
-  <div style="font-weight:bold;color:#6ab2f2" id="topMyPhone">...</div>
- </div>
-
- <div class="pane show" id="paneChats">
-  <div class="tabs">
-   <div class="tab act" onclick="setTab('all',this)">Barchasi</div>
-   <div class="tab" onclick="setTab('oila',this)">Oila</div>
-   <div class="tab" onclick="setTab('ish',this)">Ish</div>
-   
-   
-  </div>
-  <div class="top"><input id="q" placeholder="Qidirish..." oninput="dr()"><button class="btn" onclick="openCallLog()" title="Qongiroqlar jurnali">📞</button></div>
-  <div class="list" id="ls"></div>
- </div>
-
- <div class="pane" id="paneContacts">
-  <div class="top"><input id="cq" placeholder="Kontakt qidirish..." oninput="drContacts()"><button class="btn" onclick="document.getElementById('af').classList.toggle('show')">+</button></div>
-  <div class="af" id="af">
-   <input id="nn" placeholder="Ismi (masalan: Uy)">
-   <input id="ni" type="tel" value="+998" placeholder="+998901234567">
-   <select id="ng" class="box-in"><option value="all">Umumiy</option><option value="oila">Oila</option><option value="ish">Ish</option></select>
-   <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="nvip"> ⭐ Muhim kontakt (VIP)</label>
-   <button class="btn" onclick="ad()">Saqlash</button>
-  </div>
-  <div class="list" id="cls"></div>
- </div>
-
- <div class="pane" id="paneSettings" style="padding:14px;gap:10px">
-  <h3>⚙️ Sozlamalar</h3>
-  <label style="font-size:13px;color:var(--sub)">Alifbo (Til):</label>
-  <select id="langSel" class="box-in" onchange="saveCfg()">
-   <option value="lat">O'zbekcha (Lotin)</option>
-   <option value="cyr">Ўзбекча (Кирилл)</option>
-  </select>
-  <label style="font-size:13px;color:var(--sub)">Qongiroq melodiyasi:</label>
-  <select id="ringSel" class="box-in" onchange="saveCfg()">
-   <option value="1">1. Klassik telefon gudogi</option>
-   <option value="2">2. Zamonaviy ohang (Marimba)</option>
-   <option value="3">3. Yumshoq signal</option>
-   <option value="4">4. Tezkor jiringlash</option>
-   <option value="custom">5. Ozimning musiqam (MP3)</option>
-  </select>
-  <label class="btn" style="text-align:center;background:var(--inp);color:var(--txt)">🎵 MP3 fayl tanlash<input type="file" accept="audio/*" style="display:none" onchange="loadCustomRing(this)"></label>
-  <button class="btn" style="background:#00c853" onclick="ringOnce()">▶ Melodiyani eshitish</button>
-  <select id="themeSel" class="box-in" onchange="saveCfg()"><option value="dark">🌙 Tungi mavzu</option><option value="light">☀️ Kunduzgi mavzu</option></select>
-  <select id="fontSel" class="box-in" onchange="saveCfg()"><option value="norm">Shrift: Ortacha</option><option value="big">Shrift: Katta (Qulay)</option></select>
-  <input id="pinSet" class="box-in" maxlength="4" placeholder="PIN-kod qoyish (4 raqam, bosh = ochiq)" onchange="saveCfg()">
-  <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="autoAnsVip"> 🏠 VIP qongiroqqa avtomatik javob (Domofon)</label>
-  <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="incogMode"> 🕵️ Korinmas rejim (Onlayn korinmasin)</label>
-  <label style="font-size:13px;display:flex;gap:8px;align-items:center"><input type="checkbox" id="msgSnd" checked onchange="saveCfg()"> Xabar ovozi</label>
- </div>
-
- <div class="pane" id="paneProfile" style="padding:16px;gap:11px;align-items:center;text-align:center">
-  <div class="av" style="width:86px;height:86px;font-size:22px" id="profAv">U</div>
-  <label class="btn" style="background:var(--inp);color:var(--txt)">📷 Profilga rasm qoyish<input type="file" accept="image/*" style="display:none" onchange="setMyAvatar(this)"></label>
-  <input id="profName" class="box-in" placeholder="Ismingiz">
-  <input id="profPhone" class="box-in" type="tel" placeholder="+998901234567">
-  <input id="profStatus" class="box-in" placeholder="Status (masalan: Ishdaman, Yoldaman...)">
-  <button class="btn" style="width:100%;background:#00c853" onclick="saveProfile()">Profilni saqlash</button>
-  <div id="batInfo" style="font-size:13px;color:var(--sub)">🔋 Quvvat: aniqlanmoqda...</div>
- </div>
-
- <div class="bnav">
-  <div class="nb act" onclick="switchNav('Chats',this)">💬<span>Chatlar</span></div>
-  <div class="nb" onclick="switchNav('Contacts',this)">👥<span>Kontaktlar</span></div>
-  <div class="nb" onclick="switchNav('Settings',this)">⚙️<span>Sozlamalar</span></div>
-  <div class="nb" onclick="switchNav('Profile',this)">👤<span>Profil</span></div>
- </div>
-</div><div class="main">
- <div class="mh" id="mh">
-  <div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="openContactInfo()">
-   <button class="btn bk" onclick="event.stopPropagation();goBack()">&lt;</button>
-   <div class="av" style="width:40px;height:40px;font-size:14px" id="topAv">U</div>
-   <div><b id="an"></b><div id="as" style="font-size:12px;color:#6ab2f2"></div></div>
-  </div>
-  <div style="display:flex;gap:5px">
-   <button class="btn" style="background:var(--inp);color:var(--txt);padding:8px" onclick="toggleChatSearch()" title="Qidirish">🔍</button>
-   <button class="btn" style="background:var(--inp);color:var(--txt);padding:8px" onclick="openReminderModal()" title="Eslatma">⏰</button>
-   <button class="btn" style="background:#00c853" onclick="cl(false)">Ovozli</button>
-   <button class="btn" style="background:#2b5278" onclick="cl(true)">Video</button>
-  </div>
- </div>
- <div id="chatSearchBar" style="display:none;padding:6px 10px;background:var(--bar);border-bottom:1px solid var(--brd)"><input id="chatQ" class="box-in" placeholder="Chat ichidan qidirish..." oninput="dm()"></div>
- <div class="msgs" id="ma" onclick="document.getElementById('emBox').classList.remove('show')"><div class="empty">Chapdan kontaktni tanlang</div></div>
- <div class="emoji-box" id="emBox"></div>
- <div class="ib" id="ib">
-  <button class="btn" style="padding:7px 8px;background:var(--inp);color:var(--txt)" onclick="document.getElementById('emBox').classList.toggle('show')">😊</button>
-  <label class="btn" style="padding:7px 8px;background:var(--inp);color:var(--txt)">📎<input type="file" style="display:none" onchange="sendFile(this)"></label>
-  <button class="btn" style="padding:7px 8px;background:var(--inp);color:var(--txt)" onclick="sendLocation()" title="Joylashuv">📍</button>
-  <input type="text" id="mi" placeholder="Xabar yozing..." oninput="onTyping()" onkeypress="if(event.key==='Enter')sm()">
-  <button class="btn" id="micBtn" style="padding:7px 8px;background:var(--inp);color:var(--txt)" onclick="toggleRec()">🎤</button>
-  <button class="btn" style="padding:8px 11px" onclick="sm()">➤</button>
- </div>
-</div>
-
-<div class="pop-mod" id="cInfoMod" onclick="if(event.target===this)this.classList.remove('show')">
- <div class="pop-box" style="text-align:center">
-  <div class="av" style="width:84px;height:84px;margin:0 auto;font-size:18px" id="ciAv">U</div>
-  <h3 id="ciName"></h3>
-  <p id="ciPhone" style="color:#6ab2f2;font-weight:bold"></p>
-  <p id="ciStat" style="font-size:13px;color:var(--sub)"></p>
-  <a id="simCallBtn" class="btn" style="background:#00c853;text-decoration:none;display:block">📱 Oddiy telefon orqali qongiroq (SIM)</a>
-  <button class="btn" id="vipToggleBtn" style="background:#ff9800" onclick="toggleVip()">⭐ VIP ustuvorlik</button>
-  <button class="btn" style="background:var(--inp);color:var(--txt)" onclick="clearChat()">🗑️ Chatni tozalash</button>
-  <button class="btn" style="background:#ff3b30" onclick="dl()">Kontaktni ochirish</button>
- </div>
-</div>
-
-<div class="pop-mod" id="remMod" onclick="if(event.target===this)this.classList.remove('show')">
- <div class="pop-box">
-  <h3>⏰ Uchrashuv / Ish eslatmasi</h3>
-  <input id="remText" class="box-in" placeholder="Masalan: Ertaga soat 09:00 da uchrashamiz">
-  <input id="remTime" type="datetime-local" class="box-in">
-  <button class="btn" style="background:#00c853" onclick="sendReminder()">Eslatma yuborish</button>
- </div>
-</div>
-
-<div class="pop-mod" id="logMod" onclick="if(event.target===this)this.classList.remove('show')">
- <div class="pop-box">
-  <div style="display:flex;justify-content:space-between"><h3>📞 Qongiroqlar jurnali</h3><button class="btn" style="background:#ff3b30;padding:3px 8px" onclick="document.getElementById('logMod').classList.remove('show')">X</button></div>
-  <div id="logList" style="display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto"></div>
- </div>
-</div>
-
-<div class="pop-mod" id="imgMod" onclick="if(event.target===this)this.classList.remove('show')">
- <img id="bigImg" style="max-width:95%;max-height:80vh;border-radius:12px">
- <div style="display:flex;gap:12px;margin-top:12px">
-  <a id="dlBigImg" class="btn" style="background:#00c853;text-decoration:none" download="rasm.jpg">⬇ Yuklash</a>
-  <button class="btn" style="background:#ff3b30" onclick="document.getElementById('imgMod').classList.remove('show')">Yopish</button>
- </div>
-</div>
-
-<div class="mod" id="md">
- <div style="text-align:center">
-  <h2 id="ct"></h2>
-  <p id="cs" style="color:#6ab2f2;margin-top:4px"></p>
-  <div id="ctimer" style="font-size:18px;font-weight:bold;color:#00e676;margin-top:4px"></div>
- </div>
- <div class="vb">
-  <div id="ca" style="display:flex;flex-direction:column;align-items:center;gap:14px">
-   <div class="call-pulse" id="callAvPulse">Aloqa</div>
-   <div style="color:#6ab2f2;font-size:14px">Ovozli aloqa</div>
-  </div>
-  <video id="rv" autoplay playsinline style="display:none"></video>
-  <video id="lv" autoplay muted playsinline></video>
- </div>
- <div class="cb">
-  <button class="cc" id="sbBtn" style="background:#242f3d" onclick="toggleSpk()">Quloq</button>
-  <button class="cc" id="vb" style="background:#242f3d" onclick="tv()">Video</button>
-  <button class="cc" id="camBtn" style="background:#242f3d;display:none" onclick="switchCam()">Kamera</button>
-  <button class="cc" id="recCallBtn" style="background:#242f3d" onclick="toggleCallRec()">Yozish</button>
-  <button class="cc" id="mb" style="background:#242f3d" onclick="tm()">Ovoz</button>
-  <button class="cc" id="ab" style="background:#00c853;display:none" onclick="an()">Javob</button>
-  <button class="cc" id="busyBtn" style="background:#ff9800;display:none" onclick="rejectBusy()">Bandman</button>
-  <button class="cc" id="ff3b30" style="background:#ff3b30" onclick="en()">Uzish</button>
- </div>
-</div>
-<script>
-var DB = window.location.origin;
-function normPhone(p) { var d = String(p || '').replace(/\D/g, ''); if (d.length === 9) d = '998' + d; return d ? '+' + d : ''; }
-function dbKey(p) { return String(p || '').replace(/\D/g, ''); }
-
-var cyrMap = {'А':'A','Б':'B','В':'V','Г':'G','Д':'D','Е':'E','Ё':'Yo','Ж':'J','З':'Z','И':'I','Й':'Y','К':'K','Л':'L','М':'M','Н':'N','О':'O','П':'P','Р':'R','С':'S','Т':'T','У':'U','Ф':'F','Х':'X','Ц':'Ts','Ч':'Ch','Ш':'Sh','Ъ':"'",'Ь':'','Э':'E','Ю':'Yu','Я':'Ya','Ў':"O'",'Қ':'Q','Ғ':"G'",'Ҳ':'H','а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'j','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'x','ц':'ts','ч':'ch','ш':'sh','ъ':"'",'ь':'','э':'e','ю':'yu','я':'ya','ў':"o'",'қ':'q','ғ':"g'",'ҳ':'h'};
-function toLat(s) { return String(s).split('').map(function(ch){ return cyrMap[ch] !== undefined ? cyrMap[ch] : ch; }).join(''); }
-function toCyr(s) {
-  var r = String(s);
-  var pairs = [["O'","Ў"],["o'","ў"],["G'","Ғ"],["g'","ғ"],["Sh","Ш"],["SH","Ш"],["sh","ш"],["Ch","Ч"],["CH","Ч"],["ch","ч"],["Yo","Ё"],["yo","ё"],["Yu","Ю"],["yu","ю"],["Ya","Я"],["ya","я"],["A","А"],["B","Б"],["D","Д"],["E","Е"],["F","Ф"],["G","Г"],["H","Ҳ"],["I","И"],["J","Ж"],["K","К"],["L","Л"],["M","М"],["N","Н"],["O","О"],["P","П"],["Q","Қ"],["R","Р"],["S","С"],["T","Т"],["U","У"],["V","В"],["X","Х"],["Y","Й"],["Z","З"],["a","а"],["b","б"],["d","д"],["e","е"],["f","ф"],["g","г"],["h","ҳ"],["i","и"],["j","ж"],["k","к"],["l","л"],["m","м"],["n","н"],["o","о"],["p","п"],["q","қ"],["r","р"],["s","с"],["t","т"],["u","у"],["v","в"],["x","х"],["y","й"],["z","з"],["'","ъ"]];
-  for (var i = 0; i < pairs.length; i++) { r = r.split(pairs[i][0]).join(pairs[i][1]); }
-  return r;
-}
-function trText(txt) { if (!txt || txt.indexOf('http') === 0) return txt; return (cfg.lang === 'cyr') ? toCyr(txt) : toLat(txt); }
-
-var id = localStorage.getItem('oila_phone') || '';
-var myName = localStorage.getItem('oila_name') || 'Men';
-var myAv = '', myBat = 100, usersCache = {}, knownUsers = JSON.parse(localStorage.getItem('oila_known') || '{}');
-var l = JSON.parse(localStorage.getItem('oila_l') || '[]');
-var h = {}, callLogs = [], rems = [];
-var cfg = { ring: '1', msgSnd: true, custom: '', lang: 'lat', theme: 'dark', font: 'norm', pin: '', autoVip: false, incog: false, status: 'Aloqada' };
-var idb = null, curTab = 'all', activeChatId = '';
-
-var reqDb = indexedDB.open('OilaProDB', 1);
-reqDb.onupgradeneeded = function(e) { e.target.result.createObjectStore('kv'); };
-reqDb.onsuccess = function(e) {
-  idb = e.target.result;
-  var tx = idb.transaction('kv', 'readonly').objectStore('kv');
-  tx.get('h').onsuccess = function(ev) { if (ev.target.result) { h = ev.target.result; dr(); if(activeChatId) dm(); } };
-  tx.get('cfg').onsuccess = function(ev) { if (ev.target.result) { cfg = Object.assign(cfg, ev.target.result); applyCfg(); } };
-  tx.get('myAv').onsuccess = function(ev) { if (ev.target.result) { myAv = ev.target.result; renderProfileUI(); } };
-  tx.get('logs').onsuccess = function(ev) { if (ev.target.result) callLogs = ev.target.result; };
-  tx.get('rems').onsuccess = function(ev) { if (ev.target.result) rems = ev.target.result; };
-};
-function saveIdb(k, v) { if (idb) try { idb.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch(e) {} }
-function applyCfg() {
-  document.body.classList.toggle('light', cfg.theme === 'light');
-  document.body.classList.toggle('big', cfg.font === 'big');
-  document.getElementById('langSel').value = cfg.lang || 'lat';
-  document.getElementById('ringSel').value = cfg.ring || '1';
-  document.getElementById('themeSel').value = cfg.theme || 'dark';
-  document.getElementById('fontSel').value = cfg.font || 'norm';
-  document.getElementById('pinSet').value = cfg.pin || '';
-  document.getElementById('autoAnsVip').checked = !!cfg.autoVip;
-  document.getElementById('incogMode').checked = !!cfg.incog;
-  document.getElementById('msgSnd').checked = cfg.msgSnd !== false;
-  if (cfg.pin && !sessionStorage.getItem('unlocked')) document.getElementById('lockMod').style.display = 'flex';
-  dr(); if (activeChatId) dm();
-}
-function checkPin() {
-  if (document.getElementById('pinInp').value === cfg.pin) { sessionStorage.setItem('unlocked', '1'); document.getElementById('lockMod').style.display = 'none'; }
-  else { alert('PIN-kod notogri!'); }
-}
-function saveCfg() {
-  cfg.lang = document.getElementById('langSel').value; cfg.ring = document.getElementById('ringSel').value;
-  cfg.theme = document.getElementById('themeSel').value; cfg.font = document.getElementById('fontSel').value;
-  cfg.pin = document.getElementById('pinSet').value.trim(); cfg.autoVip = document.getElementById('autoAnsVip').checked;
-  cfg.incog = document.getElementById('incogMode').checked; cfg.msgSnd = document.getElementById('msgSnd').checked;
-  saveIdb('cfg', cfg); applyCfg();
-}
-function renderProfileUI() {
-  document.getElementById('topMyPhone').innerText = id || '...';
-  document.getElementById('profName').value = myName;
-  document.getElementById('profPhone').value = id;
-  document.getElementById('profStatus').value = cfg.status || '';
-  var pav = document.getElementById('profAv');
-  pav.innerHTML = myAv ? '<img src="' + myAv + '">' : myName;
-}
-if (!id) { document.getElementById('regMod').style.display = 'flex'; }
-else { renderProfileUI(); console.log("SET_MY_ID:" + dbKey(id)); }
-
-function doRegister() {
-  var n = document.getElementById('regName').value.trim();
-  var p = normPhone(document.getElementById('regPhone').value);
-  if (!n || p.length < 10) { alert('Ismingiz va toliq telefon raqamingizni kiriting!'); return; }
-  myName = n; id = p;
-  localStorage.setItem('oila_name', myName); localStorage.setItem('oila_phone', id);
-  document.getElementById('regMod').style.display = 'none';
-  renderProfileUI(); console.log("SET_MY_ID:" + dbKey(id)); sendHeartbeat();
-}
-function setMyAvatar(inp) {
-  if (!inp.files || !inp.files[0]) return;
-  var r = new FileReader();
-  r.onload = function(e) {
-    var img = new Image();
-    img.onload = function() {
-      var cvs = document.createElement('canvas'); cvs.width = 160; cvs.height = 160;
-      cvs.getContext('2d').drawImage(img, 0, 0, 160, 160);
-      myAv = cvs.toDataURL('image/jpeg', 0.75);
-      saveIdb('myAv', myAv); renderProfileUI(); sendHeartbeat();
-    };
-    img.src = e.target.result;
-  };
-  r.readAsDataURL(inp.files[0]);
-}
-function saveProfile() {
-  var n = document.getElementById('profName').value.trim();
-  var p = normPhone(document.getElementById('profPhone').value);
-  cfg.status = document.getElementById('profStatus').value.trim();
-  if (n && p.length >= 10) {
-    myName = n; id = p; localStorage.setItem('oila_name', myName); localStorage.setItem('oila_phone', id);
-    saveIdb('cfg', cfg); renderProfileUI(); sendHeartbeat(); alert('Profil saqlandi!');
-  }
-}
-var emList = new Array('😊','😂','❤️','👍','🙏','🔥','😍','🥰','😘','😭','😢','😡','👏','🎉','🤝','💪','👌','✌️','🤔','😎','🥳','😴','🤗','😇','🤩','🙌','💐','🌹','🎂','☕','🏠','📞','📹','✅','❌','⭐','💯','🚀');
-var emBox = document.getElementById('emBox');
-emList.forEach(function(em) { emBox.innerHTML += '<span class="em-btn" onclick="addEm(\'' + em + '\')">' + em + '</span>'; });
-function addEm(em) { var mi = document.getElementById('mi'); mi.value += em; mi.focus(); }
-
-function sendHeartbeat() {
-  if (!id) return;
-  fetch(DB + '/users/' + dbKey(id) + '.json', {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ n: myName, ph: id, av: myAv, bat: myBat, st: cfg.status, ts: cfg.incog ? 0 : Date.now() })
-  }).catch(function(){});
-}
-setInterval(sendHeartbeat, 12000); setTimeout(sendHeartbeat, 1500);
-
-function refreshUsers() {
-  fetch(DB + '/users.json').then(function(r){ return r.json(); }).then(function(all) {
-    if (!all) return;
-    usersCache = all;
-    for (var i = 0; i < l.length; i++) {
-      var k = dbKey(l[i].i);
-      if (all[k] && !knownUsers[k]) {
-        knownUsers[k] = true; localStorage.setItem('oila_known', JSON.stringify(knownUsers));
-        sv(l[i].i, '🎉 ' + l[i].n + ' (' + l[i].i + ') Oilaviy Aloqa ilovasiga qoshildi!', 'th', 'msg');
-        playTone(new Array(523, 659, 784), 0.15);
-      }
+class MainActivity : AppCompatActivity() {
+    companion object {
+        var isForeground = false
+        var inCall = false
+        private var serverSocket: ServerSocket? = null
     }
-    dr(); drContacts(); if (activeChatId) updateTopInfo(activeChatId);
-  }).catch(function(){});
-}
-setInterval(refreshUsers, 9000); setTimeout(refreshUsers, 2000);
+    private lateinit var wv: WebView
+    private var active = true
+    private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
+    private val port = 18765
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var tts: TextToSpeech? = null
+    private lateinit var audioManager: AudioManager
 
-function switchNav(name, el) {
-  document.querySelectorAll('.pane').forEach(function(p){ p.classList.remove('show'); });
-  document.querySelectorAll('.nb').forEach(function(b){ b.classList.remove('act'); });
-  document.getElementById('pane' + name).classList.add('show'); el.classList.add('act');
-  if (name === 'Contacts') drContacts();
-  if (name === 'Profile') renderProfileUI();
-}
-function setTab(t, el) { curTab = t; document.querySelectorAll('.tab').forEach(function(x){ x.classList.remove('act'); }); el.classList.add('act'); dr(); }
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ActivityCompat.requestPermissions(this, arrayOf(
+            Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA,
+            Manifest.permission.MODIFY_AUDIO_SETTINGS, Manifest.permission.POST_NOTIFICATIONS,
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION
+        ), 1)
 
-function formatStatus(ph) {
-  var u = usersCache[dbKey(ph)];
-  if (!u) return 'Ilova ornatilmagan • ' + ph;
-  var bat = u.bat ? ' • 🔋' + u.bat + '%' : '';
-  if (u.ts && Date.now() - u.ts < 28000) return '🟢 Onlayn' + (u.st ? ' (' + u.st + ')' : '') + bat;
-  if (!u.ts) return 'Yaqinda kirgan' + bat;
-  var d = new Date(u.ts);
-  return 'Oxirgi faollik: ' + ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2) + bat;
-}
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) { tts?.language = Locale("uz", "UZ") }
+        }
 
-function dr() {
-  var listEl = document.getElementById('ls'), q = document.getElementById('q').value.toLowerCase();
-  listEl.innerHTML = '';
-  for (var i = 0; i < l.length; i++) {
-    if (curTab !== 'all' && l[i].g !== curTab) continue;
-    if (l[i].n.toLowerCase().indexOf(q) === -1 && l[i].i.indexOf(q) === -1) continue;
-    var arr = h[l[i].i] || new Array(), last = arr.length ? arr[arr.length-1] : null;
-    var u = usersCache[dbKey(l[i].i)];
-    var isOn = u && u.ts && (Date.now() - u.ts < 28000);
-    var avHtml = (u && u.av) ? '<img src="' + u.av + '">' : l[i].n;
-    var sub = last ? trText(last.t) : formatStatus(l[i].i);
-    listEl.innerHTML += '<div class="item' + (activeChatId === l[i].i ? ' act' : '') + '" onclick="openChat(\'' + l[i].i + '\')"><div class="av">' + avHtml + '<span class="on-dot' + (isOn?' show':'') + '"></span></div><div style="flex:1;overflow:hidden"><div style="display:flex;justify-content:space-between"><b>' + (l[i].vip?'⭐ ':'') + trText(l[i].n) + '</b><span style="font-size:11px;color:var(--sub)">' + (last?last.tm:'') + '</span></div><div style="font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + sub + '</div></div></div>';
-  }
-}
-dr();
-function drContacts() {
-  var listEl = document.getElementById('cls'), q = document.getElementById('cq').value.toLowerCase();
-  listEl.innerHTML = '';
-  for (var i = 0; i < l.length; i++) {
-    if (l[i].n.toLowerCase().indexOf(q) === -1 && l[i].i.indexOf(q) === -1) continue;
-    var u = usersCache[dbKey(l[i].i)];
-    var avHtml = (u && u.av) ? '<img src="' + u.av + '">' : l[i].n;
-    listEl.innerHTML += '<div class="item" onclick="openChat(\'' + l[i].i + '\')"><div class="av">' + avHtml + '</div><div style="flex:1"><b>' + (l[i].vip?'⭐ ':'') + trText(l[i].n) + '</b><div style="font-size:12px;color:#6ab2f2">' + l[i].i + '</div><div style="font-size:11px;color:var(--sub)">' + formatStatus(l[i].i) + '</div></div></div>';
-  }
-}
+        audioManager = getSystemService(AUDIO_SERVICE) as AudioManager
+        audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+        audioManager.isSpeakerphoneOn = false
 
-function ad() {
-  var nVal = document.getElementById('nn').value.trim(), iVal = normPhone(document.getElementById('ni').value);
-  var gVal = document.getElementById('ng').value, vipVal = document.getElementById('nvip').checked;
-  if (nVal && iVal.length >= 10) {
-    l.push({ n: nVal, i: iVal, g: gVal, vip: vipVal }); localStorage.setItem('oila_l', JSON.stringify(l));
-    document.getElementById('nn').value = ''; document.getElementById('ni').value = '+998';
-    document.getElementById('af').classList.remove('show'); refreshUsers(); dr(); drContacts(); openChat(iVal);
-  } else { alert('Ismi va toliq telefon raqamini (+998...) kiriting!'); }
-}
+        val svc = Intent(this, BgService::class.java)
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc) else startService(svc)
 
-function openChat(ph) {
-  activeChatId = ph; document.body.classList.add('op');
-  document.getElementById('mh').style.visibility = 'visible';
-  document.getElementById('ib').style.visibility = 'visible';
-  updateTopInfo(ph); dr(); dm();
-  if (!cfg.incog) sendSig(dbKey(ph), { tp: 'read', f: id });
-}
+        startLocalBridge()
 
-function updateTopInfo(ph) {
-  var ct = l.find(function(x){ return x.i === ph; });
-  var u = usersCache[dbKey(ph)];
-  document.getElementById('an').innerText = ct ? (ct.vip?'⭐ ':'') + trText(ct.n) : ph;
-  document.getElementById('as').innerText = formatStatus(ph);
-  var tAv = document.getElementById('topAv');
-  tAv.innerHTML = (u && u.av) ? '<img src="' + u.av + '">' : (ct ? ct.n : ph);
-}
+        wv = WebView(this)
+        setContentView(wv)
+        wv.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            databaseEnabled = true
+            setGeolocationEnabled(true)
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = true
+        }
+        wv.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(req: PermissionRequest) { req.grant(req.resources) }
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                callback.invoke(origin, true, false)
+            }
+            override fun onShowFileChooser(
+                webView: WebView?, filePathCallback: ValueCallback<Array<Uri>>?, fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = filePathCallback
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "*/*" }
+                startActivityForResult(Intent.createChooser(intent, "Fayl tanlang"), 101)
+                return true
+            }
+            override fun onConsoleMessage(cm: ConsoleMessage): Boolean {
+                val msg = cm.message()
+                if (msg.startsWith("SET_MY_ID:")) {
+                    val id = msg.removePrefix("SET_MY_ID:").trim()
+                    getSharedPreferences("oila", MODE_PRIVATE).edit().putString("my_id", id).apply()
+                } else if (msg == "CALL_ON") {
+                    inCall = true; audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
+                } else if (msg == "CALL_OFF") {
+                    inCall = false; audioManager.isSpeakerphoneOn = false; audioManager.mode = AudioManager.MODE_NORMAL
+                } else if (msg == "SPEAKER_ON") {
+                    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION; audioManager.isSpeakerphoneOn = true
+                } else if (msg == "SPEAKER_OFF") {
+                    audioManager.mode = AudioManager.MODE_IN_COMMUNICATION; audioManager.isSpeakerphoneOn = false
+                } else if (msg == "SPEAK_CONNECTED") {
+                    tts?.speak("Aloqa ulandi", TextToSpeech.QUEUE_FLUSH, null, "conn")
+                }
+                return true
+            }
+        }
+        wv.loadUrl("http://" + "localhost:" + port + "/")
+        handleIncomingIntent(intent)
 
-function goBack() {
-  if (document.getElementById('imgMod').style.display === 'flex') { document.getElementById('imgMod').style.display = 'none'; return true; }
-  if (document.getElementById('cInfoMod').style.display === 'flex') { document.getElementById('cInfoMod').style.display = 'none'; return true; }
-  if (document.getElementById('remMod').style.display === 'flex') { document.getElementById('remMod').style.display = 'none'; return true; }
-  if (document.body.classList.contains('op')) { document.body.classList.remove('op'); activeChatId = ''; return true; }
-  return false;
-}
-function openContactInfo() {
-  if (!activeChatId) return;
-  var ct = l.find(function(x){ return x.i === activeChatId; });
-  var u = usersCache[dbKey(activeChatId)];
-  document.getElementById('ciAv').innerHTML = (u && u.av) ? '<img src="' + u.av + '">' : (ct ? ct.n : activeChatId);
-  document.getElementById('ciName').innerText = ct ? trText(ct.n) : activeChatId;
-  document.getElementById('ciPhone').innerText = activeChatId;
-  document.getElementById('ciStat').innerText = formatStatus(activeChatId);
-  document.getElementById('simCallBtn').href = 'tel:' + activeChatId;
-  document.getElementById('vipToggleBtn').innerText = (ct && ct.vip) ? '⭐ VIP dan chiqarish' : '⭐ VIP ustuvorlik berish';
-  document.getElementById('cInfoMod').style.display = 'flex';
-}
-function toggleVip() {
-  var ct = l.find(function(x){ return x.i === activeChatId; });
-  if (ct) { ct.vip = !ct.vip; localStorage.setItem('oila_l', JSON.stringify(l)); openContactInfo(); updateTopInfo(activeChatId); dr(); }
-}
-function toggleChatSearch() {
-  var b = document.getElementById('chatSearchBar');
-  b.style.display = b.style.display === 'none' ? 'block' : 'none';
-  if (b.style.display === 'none') { document.getElementById('chatQ').value = ''; dm(); }
-}
-function nowT() { var d = new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
-function genMid() { return dbKey(id) + '_' + Date.now() + '_' + Math.floor(Math.random()*999); }
-
-function sv(k, t, s, tp, fn, mid, extra) {
-  if (!h[k]) h[k] = [];
-  h[k].push(Object.assign({ t: t, s: s, tm: nowT(), tp: tp || 'msg', fn: fn || '', mid: mid || '', rd: false, rx: '' }, extra || {}));
-  saveIdb('h', h); dr(); if (activeChatId === k) dm();
-}
-
-function linkify(txt) { return txt.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>'); }
-function openImg(src) { document.getElementById('bigImg').src = src; document.getElementById('dlBigImg').href = src; document.getElementById('imgMod').style.display = 'flex'; }
-
-function dm() {
-  var ma = document.getElementById('ma'); ma.innerHTML = '';
-  if (!activeChatId) return;
-  var q = (document.getElementById('chatQ').value || '').toLowerCase();
-  var arr = h[activeChatId] || [];
-  for (var i = 0; i < arr.length; i++) {
-    if (q && String(arr[i].t).toLowerCase().indexOf(q) === -1) continue;
-    var content = linkify(trText(arr[i].t));
-    if (arr[i].tp === 'img') content = '<img src="' + arr[i].t + '" onclick="openImg(this.src)">';
-    else if (arr[i].tp === 'aud') content = '<audio controls src="' + arr[i].t + '"></audio>';
-    else if (arr[i].tp === 'file') content = '<a class="fcard" href="' + arr[i].t + '" download="' + arr[i].fn + '">📄 <span>' + arr[i].fn + '</span></a>';
-    else if (arr[i].tp === 'loc') content = '<a class="fcard" href="' + arr[i].t + '" target="_blank">📍 <span>Joylashuvni xaritada korish</span></a>';
-    else if (arr[i].tp === 'rem') content = '<div class="rem-card">⏰ <b>Eslatma:</b> ' + trText(arr[i].t) + '<div style="font-size:12px;color:#ffc107;margin-top:3px">Vaqt: ' + arr[i].rt + '</div></div>';
-    var editBtn = (arr[i].s === 'me' && arr[i].tp === 'msg') ? '<span onclick="editMsg(' + i + ')" title="Tahrirlash">✏️</span>' : '';
-    var rxHtml = arr[i].rx ? '<div class="react-pill">' + arr[i].rx + '</div>' : '';
-    var ticks = arr[i].s === 'me' ? (arr[i].rd ? ' <span style="color:#00e676">✓✓</span>' : ' ✓') : '';
-    ma.innerHTML += '<div class="m ' + arr[i].s + '" ondblclick="reactMsg(' + i + ')"><div class="m-acts">' + editBtn + '<span onclick="delMsg(' + i + ')">×</span></div>' + content + rxHtml + '<span class="tm">' + arr[i].tm + ticks + '</span></div>';
-  }
-  ma.scrollTop = ma.scrollHeight;
-}
-function reactMsg(idx) {
-  var item = h[activeChatId][idx];
-  item.rx = item.rx === '❤️' ? '👍' : (item.rx === '👍' ? '' : '❤️');
-  saveIdb('h', h); dm();
-  if (item.mid) sendSig(dbKey(activeChatId), { tp: 'react', f: id, mid: item.mid, rx: item.rx });
-}
-function editMsg(idx) {
-  var item = h[activeChatId][idx];
-  var nt = prompt('Xabarni tahrirlash:', item.t);
-  if (nt && nt.trim()) {
-    item.t = nt.trim(); saveIdb('h', h); dm();
-    if (item.mid) sendSig(dbKey(activeChatId), { tp: 'edit', f: id, mid: item.mid, tx: item.t });
-  }
-}
-function delMsg(idx) {
-  var item = h[activeChatId][idx];
-  if (item && item.mid) sendSig(dbKey(activeChatId), { tp: 'del', f: id, mid: item.mid });
-  h[activeChatId].splice(idx, 1); saveIdb('h', h); dr(); dm();
-}
-function clearChat() {
-  if (confirm('Barcha xabarlarni ochirasizmi?')) {
-    sendSig(dbKey(activeChatId), { tp: 'clear', f: id });
-    h[activeChatId] = new Array(); saveIdb('h', h); dr(); dm();
-    document.getElementById('cInfoMod').style.display = 'none';
-  }
-}
-function dl() {
-  delete h[activeChatId]; saveIdb('h', h);
-  l = l.filter(function(x){ return x.i !== activeChatId; });
-  localStorage.setItem('oila_l', JSON.stringify(l));
-  document.getElementById('cInfoMod').style.display = 'none'; goBack(); dr(); drContacts();
-}
-
-var lastTyp = 0;
-function onTyping() {
-  if (!activeChatId || cfg.incog) return;
-  if (Date.now() - lastTyp > 3000) { lastTyp = Date.now(); sendSig(dbKey(activeChatId), { tp: 'typ', f: id }); }
-}
-function sm() {
-  var mi = document.getElementById('mi'); document.getElementById('emBox').classList.remove('show');
-  if (!activeChatId || !mi.value.trim()) return;
-  var mid = genMid(), txt = mi.value.trim();
-  sv(activeChatId, txt, 'me', 'msg', '', mid); mi.value = '';
-  sendSig(dbKey(activeChatId), { tp: 'msg', f: id, sn: myName, tx: txt, mid: mid });
-}
-function sendLocation() {
-  if (!activeChatId || !navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(function(pos) {
-    var url = 'https://google.com' + pos.coords.latitude + ',' + pos.coords.longitude;
-    var mid = genMid();
-    sv(activeChatId, url, 'me', 'loc', '', mid);
-    sendSig(dbKey(activeChatId), { tp: 'loc', f: id, sn: myName, tx: url, mid: mid });
-  }, function() { alert('GPS joylashuvga ruxsat bering!'); });
-}
-function openReminderModal() { document.getElementById('remMod').style.display = 'flex'; }
-function sendReminder() {
-  var txt = document.getElementById('remText').value.trim();
-  var tm = document.getElementById('remTime').value;
-  if (!txt || !tm) { alert('Matn va vaqtni kiriting!'); return; }
-  var mid = genMid();
-  sv(activeChatId, txt, 'me', 'rem', '', mid, { rt: tm.replace('T', ' ') });
-  rems.push({ txt: txt, ts: new Date(tm).getTime(), done: false }); saveIdb('rems', rems);
-  sendSig(dbKey(activeChatId), { tp: 'rem', f: id, sn: myName, tx: txt, rt: tm, mid: mid });
-  document.getElementById('remMod').style.display = 'none'; document.getElementById('remText').value = '';
-}
-setInterval(function() {
-  var now = Date.now();
-  for (var i = 0; i < rems.length; i++) {
-    if (!rems[i].done && now >= rems[i].ts) {
-      rems[i].done = true; saveIdb('rems', rems);
-      playTone(new Array(523, 659, 784, 1046), 0.3);
-      alert('⏰ ESLATMA VAQTI BOLDI:\n' + trText(rems[i].txt));
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                wv.evaluateJavascript("if(typeof goBack==='function') goBack(); else false;") { res ->
+                    if (res != "true") moveTaskToBack(true)
+                }
+            }
+        })
     }
-  }
-}, 5000);
-function sendFile(inp) {
-  if (!activeChatId || !inp.files || !inp.files[0]) return;
-  var f = inp.files[0]; if (f.size > 15000000) { alert('Fayl 15 MB dan kichik bolsin!'); return; }
-  var mid = genMid(), reader = new FileReader();
-  reader.onload = function(e) {
-    if (f.type.startsWith('image/')) {
-      var img = new Image();
-      img.onload = function() {
-        var cvs = document.createElement('canvas'), sc = Math.min(800 / img.width, 1);
-        cvs.width = img.width * sc; cvs.height = img.height * sc;
-        cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
-        var dUrl = cvs.toDataURL('image/jpeg', 0.75);
-        sv(activeChatId, dUrl, 'me', 'img', '', mid);
-        sendSig(dbKey(activeChatId), { tp: 'img', f: id, sn: myName, tx: dUrl, mid: mid });
-      };
-      img.src = e.target.result;
-    } else {
-      sv(activeChatId, e.target.result, 'me', 'file', f.name, mid);
-      sendSig(dbKey(activeChatId), { tp: 'file', f: id, sn: myName, tx: e.target.result, fn: f.name, mid: mid });
+
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIncomingIntent(intent) }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra("auto_accept", false) == true) {
+            intent.removeExtra("auto_accept")
+            Handler(Looper.getMainLooper()).postDelayed({
+                wv.evaluateJavascript("if(typeof autoAcceptCall==='function') autoAcceptCall();", null)
+            }, 1200)
+        }
     }
-  };
-  reader.readAsDataURL(f); inp.value = '';
-}
 
-var mediaRec = null, audioChunks = new Array(), isRec = false;
-function toggleRec() {
-  if (!activeChatId) return;
-  var btn = document.getElementById('micBtn');
-  if (!isRec) {
-    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(stream) {
-      audioChunks = new Array(); mediaRec = new MediaRecorder(stream);
-      mediaRec.ondataavailable = function(e) { if (e.data.size > 0) audioChunks.push(e.data); };
-      mediaRec.onstop = function() {
-        stream.getTracks().forEach(function(t) { t.stop(); });
-        var blob = new Blob(audioChunks, { type: 'audio/webm' }), mid = genMid(), r = new FileReader();
-        r.onload = function(ev) {
-          sv(activeChatId, ev.target.result, 'me', 'aud', '', mid);
-          sendSig(dbKey(activeChatId), { tp: 'aud', f: id, sn: myName, tx: ev.target.result, mid: mid });
-        };
-        r.readAsDataURL(blob);
-      };
-      mediaRec.start(); isRec = true; btn.classList.add('rec-on');
-    }).catch(function() { alert('Mikrofonga ruxsat bering!'); });
-  } else { mediaRec.stop(); isRec = false; btn.classList.remove('rec-on'); }
-}
-
-var pc = null, ls = null, vo = false, mo = true, rg = null, remId = '', offSdp = null, incVid = false, candQueue = new Array();
-var customAudio = null, vidSender = null, callTimer = null, callSec = 0, facing = 'user', spkOn = false;
-
-function loadCustomRing(inp) {
-  if (!inp.files || !inp.files[0]) return;
-  var r = new FileReader();
-  r.onload = function(e) { cfg.custom = e.target.result; cfg.ring = 'custom'; customAudio = new Audio(cfg.custom); document.getElementById('ringSel').value = 'custom'; saveCfg(); alert('Musiqa saqlandi!'); };
-  r.readAsDataURL(inp.files[0]);
-}
-function playTone(freqs, dur) {
-  try {
-    var x = new (window.AudioContext || window.webkitAudioContext)();
-    freqs.forEach(function(f, idx) {
-      var o = x.createOscillator(), g = x.createGain();
-      o.frequency.value = f; o.type = 'sine'; o.connect(g); g.connect(x.destination);
-      o.start(x.currentTime + idx * 0.14); o.stop(x.currentTime + idx * 0.14 + dur);
-    });
-  } catch (e) {}
-}
-function speakConnected() {
-  console.log("SPEAK_CONNECTED");
-  try { if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance("Aloqa ulandi"); u.rate = 1.05; window.speechSynthesis.speak(u); } } catch (e) {}
-}
-function ringOnce() {
-  if (cfg.ring === 'custom' && cfg.custom) {
-    if (!customAudio) customAudio = new Audio(cfg.custom);
-    customAudio.currentTime = 0; customAudio.play().catch(function(){});
-  } else if (cfg.ring === '2') { playTone(new Array(523, 659, 784, 1046), 0.15); }
-  else if (cfg.ring === '3') { playTone(new Array(440, 554), 0.25); }
-  else if (cfg.ring === '4') { playTone(new Array(880, 988, 880, 988), 0.1); }
-  else { playTone(new Array(650), 0.4); }
-}
-function stopRing() { clearInterval(rg); rg = null; if (customAudio) { customAudio.pause(); customAudio.currentTime = 0; } }
-function sr(v) { stopRing(); if(v) ringOnce(); else playTone(new Array(425), 0.35); rg = setInterval(function() { if(v) ringOnce(); else playTone(new Array(425), 0.35); }, v ? 2500 : 2200); }
-function startTimer() {
-  clearInterval(callTimer); callSec = 0; document.getElementById('ctimer').innerText = '00:00';
-  callTimer = setInterval(function() {
-    callSec++; var m = ('0' + Math.floor(callSec / 60)).slice(-2), s = ('0' + (callSec % 60)).slice(-2);
-    document.getElementById('ctimer').innerText = m + ':' + s;
-  }, 1000);
-}
-function stopTimer() { clearInterval(callTimer); callTimer = null; document.getElementById('ctimer').innerText = ''; }
-
-function setSpk(on) {
-  spkOn = on; console.log(on ? "SPEAKER_ON" : "SPEAKER_OFF");
-  var b = document.getElementById('sbBtn'); b.innerText = on ? 'Karnay' : 'Quloq'; b.style.background = on ? '#2b5278' : '#242f3d';
-}
-function toggleSpk() { setSpk(!spkOn); }
-
-function logCall(name, ph, type, dur) {
-  callLogs.unshift({ n: name, ph: ph, tp: type, tm: nowT(), dur: dur || '' });
-  if (callLogs.length > 50) callLogs.pop(); saveIdb('logs', callLogs);
-}
-function openCallLog() {
-  var el = document.getElementById('logList'); el.innerHTML = '';
-  for (var i = 0; i < callLogs.length; i++) {
-    el.innerHTML += '<div style="padding:8px;background:var(--inp);border-radius:10px;display:flex;justify-content:space-between"><div><b>' + trText(callLogs[i].n) + '</b><div style="font-size:12px;color:#6ab2f2">' + callLogs[i].tp + ' ' + callLogs[i].dur + '</div></div><span style="font-size:12px;color:var(--sub)">' + callLogs[i].tm + '</span></div>';
-  }
-  document.getElementById('logMod').style.display = 'flex';
-}
-
-function setCallAvatar(ph, name) {
-  var u = usersCache[dbKey(ph)];
-  var el = document.getElementById('callAvPulse');
-  el.innerHTML = (u && u.av) ? '<img src="' + u.av + '">' : trText(name);
-}
-
-function sendSig(toKey, obj) {
-  fetch(DB + '/inbox/' + toKey + '.json', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) });
-}
-
-function pollDb() {
-  if (!id) { setTimeout(pollDb, 1000); return; }
-  fetch(DB + '/inbox/' + dbKey(id) + '.json')
-    .then(function(r) { return r.json(); })
-    .then(function(data) {
-      document.getElementById('dt').classList.add('on'); document.getElementById('st').innerText = 'Onlayn';
-      if (data) {
-        fetch(DB + '/inbox/' + dbKey(id) + '.json', { method: 'DELETE' });
-        var keys = Object.keys(data);
-        for (var i = 0; i < keys.length; i++) { handleSignal(data[keys[i]]); }
-      }
-      setTimeout(pollDb, 900);
-    })
-    .catch(function() {
-      document.getElementById('dt').classList.remove('on'); document.getElementById('st').innerText = 'Qayta ulanmoqda...';
-      setTimeout(pollDb, 2000);
-    });
-}
-
-function parseCand(c) { return typeof c === 'string' ? JSON.parse(c) : c; }
-function flushCands() {
-  while (candQueue.length > 0 && pc && pc.remoteDescription) { pc.addIceCandidate(new RTCIceCandidate(parseCand(candQueue.shift()))).catch(function(){}); }
-}
-
-function handleSignal(d) {
-  if (!d) return;
-  if (d.tp === 'msg' || d.tp === 'img' || d.tp === 'aud' || d.tp === 'file' || d.tp === 'loc' || d.tp === 'rem') {
-    if (!l.find(function(x){ return x.i === d.f; })) {
-      l.push({ n: d.sn || d.f, i: d.f, g: 'all', vip: false }); localStorage.setItem('oila_l', JSON.stringify(l));
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP) {
+            wv.evaluateJavascript("if(typeof stopRing==='function') stopRing();", null)
+        }
+        return super.onKeyDown(keyCode, event)
     }
-    sv(d.f, d.tx, 'th', d.tp, d.fn, d.mid, { sn: d.sn, rt: d.rt });
-    if (d.tp === 'rem' && d.rt) { rems.push({ txt: d.tx, ts: new Date(d.rt).getTime(), done: false }); saveIdb('rems', rems); }
-    if (cfg.msgSnd !== false && !pc) playTone(new Array(800, 1000), 0.12);
-    if (activeChatId === d.f && !cfg.incog) sendSig(dbKey(d.f), { tp: 'read', f: id });
-  }
-  if (d.tp === 'read' && h[d.f]) { h[d.f].forEach(function(m){ if(m.s==='me') m.rd = true; }); saveIdb('h', h); if(activeChatId===d.f) dm(); }
-  if (d.tp === 'typ' && activeChatId === d.f) { document.getElementById('as').innerText = '✍️ yozmoqda...'; setTimeout(function(){ if(activeChatId === d.f) updateTopInfo(d.f); }, 3000); }
-  if (d.tp === 'react' && d.mid && h[d.f]) { h[d.f].forEach(function(m){ if(m.mid===d.mid) m.rx = d.rx; }); saveIdb('h', h); if(activeChatId===d.f) dm(); }
-  if (d.tp === 'edit' && d.mid && h[d.f]) { h[d.f].forEach(function(m){ if(m.mid===d.mid) m.t = d.tx; }); saveIdb('h', h); if(activeChatId===d.f) dm(); }
-  if (d.tp === 'del' && d.mid && h[d.f]) { h[d.f] = h[d.f].filter(function(m){ return m.mid !== d.mid; }); saveIdb('h', h); dr(); if(activeChatId===d.f) dm(); }
-  if (d.tp === 'clear' && h[d.f]) { h[d.f] = new Array(); saveIdb('h', h); dr(); if(activeChatId===d.f) dm(); }
 
-  if (d.tp === 'offer') {
-    if (pc) {
-      document.getElementById('ca').style.display = d.vid ? 'none' : 'flex';
-      document.getElementById('rv').style.display = d.vid ? 'block' : 'none';
-      pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: d.sdp })).then(function(){ flushCands(); return pc.createAnswer(); })
-        .then(function(a){ return pc.setLocalDescription(a).then(function(){ sendSig(dbKey(d.f), { tp: 'answer', f: id, sdp: a.sdp }); }); });
-      return;
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 101) {
+            val res = if (resultCode == Activity.RESULT_OK && data?.data != null) arrayOf(data.data!!) else null
+            fileCallback?.onReceiveValue(res); fileCallback = null
+        }
     }
-    console.log("CALL_ON");
-    remId = d.f; offSdp = d.sdp; incVid = !!d.vid; candQueue = new Array();
-    var ct = l.find(function(a) { return a.i === remId; });
-    var cname = ct ? ct.n : (d.sn || remId);
-    document.getElementById('ct').innerText = (d.vip ? '⭐ VIP: ' : '') + trText(cname);
-    document.getElementById('cs').innerText = incVid ? 'Kiruvchi video qongiroq...' : 'Kiruvchi ovozli qongiroq...';
-    setCallAvatar(remId, cname);
-    document.getElementById('ab').style.display = 'block';
-    document.getElementById('busyBtn').style.display = 'block';
-    document.getElementById('md').style.display = 'flex';
-    if (d.vip) console.log("SPEAKER_ON");
-    sr(1);
-    if (cfg.autoVip && ct && ct.vip) { setTimeout(function(){ if(!pc) an(); }, 1800); }
-  }
-  if (d.tp === 'answer' && pc) {
-    stopRing(); document.getElementById('cs').innerText = 'Aloqada ✅';
-    speakConnected(); startTimer();
-    pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: d.sdp })).then(function() {
-      flushCands(); var rv = document.getElementById('rv'); rv.muted = false; rv.volume = 1.0; rv.play().catch(function(){});
-    });
-  }
-  if (d.tp === 'cand') {
-    if (pc && pc.remoteDescription) pc.addIceCandidate(new RTCIceCandidate(parseCand(d.c))).catch(function(){});
-    else candQueue.push(d.c);
-  }
-  if (d.tp === 'vid_off') { document.getElementById('ca').style.display = 'flex'; document.getElementById('rv').style.display = 'none'; }
-  if (d.tp === 'end') {
-    if (!pc && remId) { sv(remId, '📵 Otkazib yuborilgan qongiroq', 'th', 'msg'); logCall(remId, remId, '📵 Otkazib yuborilgan'); }
-    en(true);
-  }
-}
-function autoAcceptCall() { if (remId && !pc) an(); }
-function rejectBusy() {
-  if (remId) {
-    sendSig(dbKey(remId), { tp: 'msg', f: id, sn: myName, tx: '⏳ Hozir bandman, keyinroq qongiroq qilaman.', mid: genMid() });
-    sv(remId, '📵 Rad etildi (Bandman)', 'th', 'msg');
-  }
-  en();
-}
 
-function mkPc(to) {
-  var s1 = 'st' + 'un:st' + 'un.l.goo' + 'gle.com:19302';
-  var t1 = 'tu' + 'rn:openrelay.metered.ca:80';
-  var t2 = 'tu' + 'rn:openrelay.metered.ca:443';
-  pc = new RTCPeerConnection({ iceServers: [{ urls: s1 }, { urls: t1, username: 'openrelayproject', credential: 'openrelayproject' }, { urls: t2, username: 'openrelayproject', credential: 'openrelayproject' }] });
-  vidSender = null;
-  ls.getTracks().forEach(function(t) { var snd = pc.addTrack(t, ls); if (t.kind === 'video') vidSender = snd; });
-  pc.onicecandidate = function(e) { if (e.candidate) sendSig(dbKey(to), { tp: 'cand', f: id, c: JSON.stringify(e.candidate) }); };
-  pc.ontrack = function(e) {
-    var rv = document.getElementById('rv');
-    if (rv.srcObject !== e.streams[0]) rv.srcObject = e.streams[0];
-    rv.muted = false; rv.volume = 1.0; rv.play().catch(function(){});
-    if (e.streams[0].getVideoTracks().length > 0) { document.getElementById('ca').style.display = 'none'; rv.style.display = 'block'; }
-  };
-}
+    private fun startLocalBridge() {
+        try { serverSocket?.close() } catch (_: Exception) {}
+        Thread {
+            try {
+                val server = ServerSocket()
+                server.reuseAddress = true
+                server.bind(InetSocketAddress("127.0.0.1", port))
+                serverSocket = server
+                while (active && !server.isClosed) {
+                    val sock = server.accept()
+                    Thread {
+                        try {
+                            val rawIn = DataInputStream(sock.getInputStream())
+                            val headerLines = mutableListOf<String>()
+                            while (true) {
+                                val line = rawIn.readLine() ?: break
+                                if (line.isEmpty()) break
+                                headerLines.add(line)
+                            }
+                            if (headerLines.isEmpty()) return@Thread
+                            val parts = headerLines[0].split(" ")
+                            val method = parts[0]; val path = parts[1]
+                            var len = 0
+                            for (h in headerLines) {
+                                if (h.lowercase().startsWith("content-length:")) len = h.substringAfter(":").trim().toInt()
+                            }
+                            val bodyBytes = ByteArray(len)
+                            if (len > 0) rawIn.readFully(bodyBytes)
 
-var audioOpt = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
-
-function cl(withVideo) {
-  if (!activeChatId) { alert('Kontakt tanlang!'); return; }
-  console.log("CALL_ON"); setSpk(withVideo);
-  remId = activeChatId; vo = withVideo; candQueue = new Array();
-  var ct = l.find(function(x){ return x.i === remId; });
-  navigator.mediaDevices.getUserMedia({ audio: audioOpt, video: withVideo ? { facingMode: facing } : false }).then(function(s) {
-    ls = s;
-    if (withVideo) {
-      var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
-      document.getElementById('vb').style.background = '#2b5278'; document.getElementById('camBtn').style.display = 'block';
+                            val out = sock.getOutputStream()
+                            if (method == "GET" && (path == "/" || path == "/ui.html")) {
+                                val html = assets.open("ui.html").readBytes()
+                                out.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${html.size}\r\n\r\n".toByteArray())
+                                out.write(html)
+                            } else {
+                                val conn = URL(dbUrl + path).openConnection() as HttpURLConnection
+                                conn.requestMethod = method; conn.connectTimeout = 10000
+                                if (method == "POST" || method == "PUT") {
+                                    conn.doOutput = true; conn.outputStream.write(bodyBytes)
+                                }
+                                val code = conn.responseCode
+                                val resp = if (code in 200..299) conn.inputStream.readBytes() else ByteArray(0)
+                                out.write("HTTP/1.1 $code OK\r\nContent-Type: application/json\r\nContent-Length: ${resp.size}\r\n\r\n".toByteArray())
+                                out.write(resp)
+                            }
+                            out.flush(); sock.close()
+                        } catch (_: Exception) { try { sock.close() } catch (_: Exception) {} }
+                    }.start()
+                }
+            } catch (_: Exception) {}
+        }.start()
     }
-    document.getElementById('ct').innerText = ct ? trText(ct.n) : remId;
-    document.getElementById('cs').innerText = withVideo ? 'Video qongiroq...' : 'Ovozli qongiroq...';
-    setCallAvatar(remId, ct ? ct.n : remId);
-    document.getElementById('ab').style.display = 'none'; document.getElementById('busyBtn').style.display = 'none';
-    document.getElementById('md').style.display = 'flex';
-    sv(remId, withVideo ? '📹 Chiquvchi video qongiroq' : '📞 Chiquvchi ovozli qongiroq', 'me', 'msg');
-    logCall(ct ? ct.n : remId, remId, '↗ Chiquvchi'); sr(0);
-    mkPc(remId);
-    pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(dbKey(remId), { tp: 'offer', f: id, sn: myName, sdp: o.sdp, vid: withVideo, vip: !!(ct && ct.vip) }); }); });
-  }).catch(function() { console.log("CALL_OFF"); alert('Mikrofon yoki kameraga ruxsat bering!'); });
-}
 
-function an() {
-  stopRing(); console.log("CALL_ON"); vo = incVid; setSpk(incVid);
-  var ct = l.find(function(x){ return x.i === remId; });
-  navigator.mediaDevices.getUserMedia({ audio: audioOpt, video: incVid ? { facingMode: facing } : false }).then(function(s) {
-    ls = s;
-    if (incVid) {
-      var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
-      document.getElementById('vb').style.background = '#2b5278'; document.getElementById('camBtn').style.display = 'block';
+    override fun onResume() { super.onResume(); isForeground = true }
+    override fun onPause() { super.onPause(); isForeground = false }
+    override fun onDestroy() {
+        active = false; tts?.shutdown()
+        try { serverSocket?.close() } catch (_: Exception) {}
+        super.onDestroy()
     }
-    document.getElementById('ab').style.display = 'none'; document.getElementById('busyBtn').style.display = 'none';
-    document.getElementById('cs').innerText = 'Aloqada ✅';
-    logCall(ct ? ct.n : remId, remId, '↙ Kiruvchi');
-    speakConnected(); startTimer(); mkPc(remId);
-    pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: offSdp })).then(function() { flushCands(); return pc.createAnswer(); })
-      .then(function(a) { return pc.setLocalDescription(a).then(function() { sendSig(dbKey(remId), { tp: 'answer', f: id, sdp: a.sdp }); }); });
-  }).catch(function() { console.log("CALL_OFF"); alert('Ruxsat berilmadi!'); });
 }
-
-function tv() {
-  if (!pc) return;
-  if (!vo) {
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }).then(function(v) {
-      var vt = v.getVideoTracks()[0]; ls.addTrack(vt);
-      var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
-      vo = true; setSpk(true); document.getElementById('vb').style.background = '#2b5278'; document.getElementById('camBtn').style.display = 'block';
-      if (vidSender) { vidSender.replaceTrack(vt).then(function() { sendSig(dbKey(remId), { tp: 'offer', f: id, sdp: pc.localDescription.sdp, vid: true }); }); }
-      else { vidSender = pc.addTrack(vt, ls); pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(dbKey(remId), { tp: 'offer', f: id, sdp: o.sdp, vid: true }); }); }); }
-    }).catch(function() { alert('Kamera xatosi!'); });
-  } else {
-    ls.getVideoTracks().forEach(function(t) { t.stop(); ls.removeTrack(t); });
-    if (vidSender) vidSender.replaceTrack(null);
-    document.getElementById('lv').style.display = 'none'; document.getElementById('camBtn').style.display = 'none';
-    vo = false; document.getElementById('vb').style.background = '#242f3d';
-    sendSig(dbKey(remId), { tp: 'vid_off', f: id });
-  }
-}
-
-function switchCam() {
-  if (!vo || !ls) return;
-  facing = facing === 'user' ? 'environment' : 'user';
-  ls.getVideoTracks().forEach(function(t) { t.stop(); ls.removeTrack(t); });
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } }).then(function(v) {
-    var vt = v.getVideoTracks()[0]; ls.addTrack(vt);
-    document.getElementById('lv').srcObject = ls;
-    if (vidSender) vidSender.replaceTrack(vt);
-  }).catch(function(){});
-}
-
-function tm() { mo = !mo; ls.getAudioTracks()[0].enabled = mo; document.getElementById('mb').style.background = mo ? '#242f3d' : '#ff3b30'; }
-
-function en(noSig) {
-  stopRing(); stopTimer(); console.log("CALL_OFF");
-  offSdp = null; incVid = false; mo = true; vidSender = null; spkOn = false;
-  document.getElementById('ab').style.display = 'none'; document.getElementById('busyBtn').style.display = 'none';
-  document.getElementById('camBtn').style.display = 'none'; document.getElementById('sbBtn').innerText = 'Quloq';
-  document.getElementById('vb').style.background = '#242f3d'; document.getElementById('mb').style.background = '#242f3d';
-  if (!noSig && remId) sendSig(dbKey(remId), { tp: 'end', f: id });
-  if (pc) pc.close(); pc = null; candQueue = new Array(); if (ls) ls.getTracks().forEach(function(t) { t.stop(); });
-  document.getElementById('md').style.display = 'none'; document.getElementById('rv').srcObject = null; document.getElementById('rv').style.display = 'none';
-  document.getElementById('lv').style.display = 'none'; document.getElementById('ca').style.display = 'flex'; vo = false; remId = '';
-}
-
-pollDb();
-</script>
-</body>
-</html>
