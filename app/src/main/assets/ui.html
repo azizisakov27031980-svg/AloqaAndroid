@@ -83,6 +83,7 @@ body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
  </div>
 </div>
 <script>
+var DB = 'https://' + 'oila-aloqa-default-rtdb' + '.firebaseio.com';
 var id = localStorage.getItem('oila_id');
 if (!id) { id = String(Math.floor(100000 + Math.random() * 900000)); localStorage.setItem('oila_id', id); }
 document.getElementById('id').innerText = id;
@@ -188,43 +189,68 @@ function bp(f) {
 }
 function sr(v) { clearInterval(rg); rg = setInterval(function() { bp(v ? 650 : 425); }, v ? 1000 : 2000); }
 
-function setNetStatus(on) {
-  if (on) { document.getElementById('dt').classList.add('on'); document.getElementById('st').innerText = 'Onlayn'; }
-  else { document.getElementById('dt').classList.remove('on'); document.getElementById('st').innerText = 'Qayta ulanmoqda...'; }
+function sendSig(to, obj) {
+  obj.f = id;
+  fetch(DB + '/inbox/' + to + '.json', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(obj)
+  });
 }
 
-function sendSig(to, obj) { obj.f = id; obj.to = to; console.log("SEND_SIG:" + JSON.stringify(obj)); }
+function pollDb() {
+  fetch(DB + '/inbox/' + id + '.json')
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      document.getElementById('dt').classList.add('on');
+      document.getElementById('st').innerText = 'Onlayn';
+      if (data) {
+        fetch(DB + '/inbox/' + id + '.json', { method: 'DELETE' });
+        var keys = Object.keys(data);
+        for (var i = 0; i < keys.length; i++) {
+          handleSignal(data[keys[i]]);
+        }
+      }
+      setTimeout(pollDb, 900);
+    })
+    .catch(function() {
+      document.getElementById('dt').classList.remove('on');
+      document.getElementById('st').innerText = 'Qayta ulanmoqda...';
+      setTimeout(pollDb, 2000);
+    });
+}
+
+function parseCand(c) { return typeof c === 'string' ? JSON.parse(c) : c; }
 
 function flushCands() {
   while (candQueue.length > 0 && pc && pc.remoteDescription) {
-    pc.addIceCandidate(new RTCIceCandidate(candQueue.shift())).catch(function(){});
+    pc.addIceCandidate(new RTCIceCandidate(parseCand(candQueue.shift()))).catch(function(){});
   }
 }
 
-function onIncomingData(raw) {
-  try {
-    var d = JSON.parse(raw);
-    if (d.tp === 'msg') { sv(d.f, d.tx, 'th', false); bp(800); }
-    if (d.tp === 'img') { sv(d.f, d.tx, 'th', true); bp(800); }
-    if (d.tp === 'offer') {
-      remId = d.f; offSdp = d.sdp; incVid = !!d.vid; candQueue = [];
-      var u = l.find(function(a) { return a.i === remId; });
-      document.getElementById('ct').innerText = u ? u.n : remId;
-      document.getElementById('cs').innerText = incVid ? 'Kiruvchi video qongiroq...' : 'Kiruvchi ovozli qongiroq...';
-      document.getElementById('ab').style.display = 'block';
-      document.getElementById('md').classList.add('show');
-      sv(remId, incVid ? '📹 Kiruvchi video qongiroq' : '📞 Kiruvchi ovozli qongiroq', 'th', false); sr(1);
-    }
-    if (d.tp === 'answer' && pc) {
-      clearInterval(rg); document.getElementById('cs').innerText = 'Aloqada ✅';
-      pc.setRemoteDescription(new RTCSessionDescription(d.sdp)).then(flushCands);
-    }
-    if (d.tp === 'cand') {
-      if (pc && pc.remoteDescription) pc.addIceCandidate(new RTCIceCandidate(d.c)).catch(function(){});
-      else candQueue.push(d.c);
-    }
-    if (d.tp === 'end') { en(true); }
-  } catch (x) {}
+function handleSignal(d) {
+  if (!d) return;
+  if (d.tp === 'msg') { console.log("INCOMING_EVENT"); sv(d.f, d.tx, 'th', false); bp(800); }
+  if (d.tp === 'img') { console.log("INCOMING_EVENT"); sv(d.f, d.tx, 'th', true); bp(800); }
+  if (d.tp === 'offer') {
+    console.log("INCOMING_EVENT");
+    remId = d.f; offSdp = d.sdp; incVid = !!d.vid; candQueue = [];
+    var u = l.find(function(a) { return a.i === remId; });
+    document.getElementById('ct').innerText = u ? u.n : remId;
+    document.getElementById('cs').innerText = incVid ? 'Kiruvchi video qongiroq...' : 'Kiruvchi ovozli qongiroq...';
+    document.getElementById('ab').style.display = 'block';
+    document.getElementById('md').classList.add('show');
+    sv(remId, incVid ? '📹 Kiruvchi video qongiroq' : '📞 Kiruvchi ovozli qongiroq', 'th', false); sr(1);
+  }
+  if (d.tp === 'answer' && pc) {
+    clearInterval(rg); document.getElementById('cs').innerText = 'Aloqada ✅';
+    pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: d.sdp })).then(flushCands);
+  }
+  if (d.tp === 'cand') {
+    if (pc && pc.remoteDescription) pc.addIceCandidate(new RTCIceCandidate(parseCand(d.c))).catch(function(){});
+    else candQueue.push(d.c);
+  }
+  if (d.tp === 'end') { en(true); }
 }
 
 function mkPc(to) {
@@ -236,7 +262,7 @@ function mkPc(to) {
     ]
   });
   ls.getTracks().forEach(function(t) { pc.addTrack(t, ls); });
-  pc.onicecandidate = function(e) { if (e.candidate) sendSig(to, { tp: 'cand', c: e.candidate }); };
+  pc.onicecandidate = function(e) { if (e.candidate) sendSig(to, { tp: 'cand', c: JSON.stringify(e.candidate) }); };
   pc.ontrack = function(e) {
     var rv = document.getElementById('rv');
     rv.srcObject = e.streams[0];
@@ -256,7 +282,7 @@ function cl(withVideo) {
     document.getElementById('md').classList.add('show');
     sv(remId, withVideo ? '📹 Chiquvchi video qongiroq' : '📞 Chiquvchi ovozli qongiroq', 'me', false); sr(0);
     mkPc(remId);
-    pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o, vid: withVideo }); }); });
+    pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o.sdp, vid: withVideo }); }); });
   }).catch(function() { alert('Mikrofon yoki kameraga ruxsat bering!'); });
 }
 
@@ -268,10 +294,10 @@ function an() {
     document.getElementById('ab').style.display = 'none';
     document.getElementById('cs').innerText = 'Aloqada ✅';
     mkPc(remId);
-    pc.setRemoteDescription(new RTCSessionDescription(offSdp)).then(function() {
+    pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: offSdp })).then(function() {
       flushCands();
       return pc.createAnswer();
-    }).then(function(a) { return pc.setLocalDescription(a).then(function() { sendSig(remId, { tp: 'answer', sdp: a }); }); });
+    }).then(function(a) { return pc.setLocalDescription(a).then(function() { sendSig(remId, { tp: 'answer', sdp: a.sdp }); }); });
   }).catch(function() { alert('Ruxsat berilmadi!'); });
 }
 
@@ -282,7 +308,7 @@ function tv() {
       var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
       vo = true; document.getElementById('vb').style.background = '#2b5278';
       pc.addTrack(vt, ls);
-      pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o, vid: true }); }); });
+      pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o.sdp, vid: true }); }); });
     }).catch(function() { alert('Kamera xatosi!'); });
   } else {
     ls.getVideoTracks().forEach(function(t) { t.stop(); ls.removeTrack(t); });
@@ -298,6 +324,8 @@ function en(noSig) {
   document.getElementById('md').classList.remove('show'); document.getElementById('rv').srcObject = null;
   document.getElementById('lv').style.display = 'none'; document.getElementById('ca').style.display = 'block'; vo = false; remId = '';
 }
+
+pollDb();
 </script>
 </body>
 </html>
