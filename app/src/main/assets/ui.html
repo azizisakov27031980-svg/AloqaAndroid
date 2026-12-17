@@ -24,9 +24,11 @@ body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
 .bk{display:none;margin-right:8px;padding:7px 11px;background:#242f3d}
 .msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
 .empty{margin:auto;background:#17212b;padding:12px 22px;border-radius:20px;color:#708499;font-size:14px;text-align:center}
-.m{max-width:76%;padding:9px 13px;border-radius:14px;font-size:14.5px;line-height:1.4;word-wrap:break-word}
+.m{position:relative;max-width:78%;padding:9px 24px 9px 13px;border-radius:14px;font-size:14.5px;line-height:1.4;word-wrap:break-word}
 .me{align-self:flex-end;background:#2b5278;border-bottom-right-radius:4px}
 .th{align-self:flex-start;background:#182533;border-bottom-left-radius:4px}
+.del-m{position:absolute;top:5px;right:7px;cursor:pointer;color:#8ea8c3;font-size:13px;font-weight:bold;opacity:0.7}
+.del-m:hover{color:#ff3b30;opacity:1}
 .tm{font-size:11px;color:#8eb7dc;float:right;margin-left:10px;margin-top:4px}
 .m img{max-width:100%;border-radius:10px;margin-top:4px;display:block}
 .m audio{max-width:220px;height:36px;margin-top:4px;display:block}
@@ -61,7 +63,8 @@ body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
    <button class="btn bk" onclick="document.body.classList.remove('op')">&lt;</button>
    <div><b id="an"></b><div id="as" style="font-size:12px;color:#6ab2f2"></div></div>
   </div>
-  <div style="display:flex;gap:6px">
+  <div style="display:flex;gap:5px">
+   <button class="btn" style="background:#242f3d;padding:8px 10px" onclick="clearChat()" title="Chatni tozalash">🗑️</button>
    <button class="btn" style="background:#00c853" onclick="cl(false)">Ovozli</button>
    <button class="btn" style="background:#2b5278" onclick="cl(true)">Video</button>
   </div>
@@ -114,10 +117,25 @@ document.getElementById('id').innerText = id;
 console.log("SET_MY_ID:" + id);
 
 var l = JSON.parse(localStorage.getItem('oila_l') || '[]');
-var h = JSON.parse(localStorage.getItem('oila_h') || '{}');
-var cfg = JSON.parse(localStorage.getItem('oila_cfg') || '{"ring":"1","msgSnd":true,"custom":""}');
+var h = {};
+var cfg = { ring: '1', msgSnd: true, custom: '' };
+var idb = null;
+
+var reqDb = indexedDB.open('OilaDB', 1);
+reqDb.onupgradeneeded = function(e) { e.target.result.createObjectStore('kv'); };
+reqDb.onsuccess = function(e) {
+  idb = e.target.result;
+  var tx = idb.transaction('kv', 'readonly').objectStore('kv');
+  tx.get('h').onsuccess = function(ev) { if (ev.target.result) { h = ev.target.result; dr(); if(c>=0) dm(); } };
+  tx.get('cfg').onsuccess = function(ev) { if (ev.target.result) cfg = ev.target.result; };
+};
+function saveIdb(key, val) {
+  if (!idb) return;
+  try { idb.transaction('kv', 'readwrite').objectStore('kv').put(val, key); } catch(e) {}
+}
+
 var c = -1, pc = null, ls = null, vo = false, mo = true, rg = null, remId = '', offSdp = null, incVid = false, candQueue = [];
-var mediaRec = null, audioChunks = [], isRec = false, customAudio = null;
+var mediaRec = null, audioChunks = [], isRec = false, customAudio = null, vidSender = null;
 
 function openSet() {
   document.getElementById('ringSel').value = cfg.ring || '1';
@@ -127,16 +145,17 @@ function openSet() {
 function saveRing() {
   cfg.ring = document.getElementById('ringSel').value;
   cfg.msgSnd = document.getElementById('msgSnd').checked;
-  localStorage.setItem('oila_cfg', JSON.stringify(cfg));
+  saveIdb('cfg', cfg);
 }
 function loadCustomRing(inp) {
   if (!inp.files[0]) return;
-  if (inp.files[0].size > 1500000) { alert('Musiqa hajmi 1.5 MB dan kichik bolsin!'); return; }
+  if (inp.files[0].size > 15000000) { alert('Musiqa hajmi 15 MB dan kichik bolsin!'); return; }
   var r = new FileReader();
   r.onload = function(e) {
     cfg.custom = e.target.result; cfg.ring = 'custom';
+    customAudio = new Audio(cfg.custom);
     document.getElementById('ringSel').value = 'custom';
-    localStorage.setItem('oila_cfg', JSON.stringify(cfg));
+    saveIdb('cfg', cfg);
     alert('Musiqa saqlandi!');
   };
   r.readAsDataURL(inp.files[0]);
@@ -164,7 +183,7 @@ function ringOnce() {
 }
 function testRing() { ringOnce(); }
 function stopRing() { clearInterval(rg); if (customAudio) { customAudio.pause(); customAudio.currentTime = 0; } }
-function sr(v) { stopRing(); rg = setInterval(function() { if(v) ringOnce(); else playTone([425], 0.35); }, v ? 1800 : 2200); }
+function sr(v) { stopRing(); if(v) ringOnce(); else playTone([425], 0.35); rg = setInterval(function() { if(v) ringOnce(); else playTone([425], 0.35); }, v ? 2500 : 2200); }
 
 function nowT() { var d = new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
 
@@ -204,17 +223,30 @@ function op(i) {
 }
 
 function dl() {
-  if(c<0) return; l.splice(c, 1); localStorage.setItem('oila_l', JSON.stringify(l)); c = -1;
+  if(c<0) return; delete h[l[c].i]; saveIdb('h', h);
+  l.splice(c, 1); localStorage.setItem('oila_l', JSON.stringify(l)); c = -1;
   document.body.classList.remove('op');
   document.getElementById('mh').style.visibility = 'hidden'; document.getElementById('ib').style.visibility = 'hidden';
   document.getElementById('ip').style.visibility = 'hidden'; document.getElementById('ma').innerHTML = '<div class="empty">Kontakt ochirildi</div>'; dr();
 }
 
+function delMsg(idx) {
+  if (c < 0) return;
+  h[l[c].i].splice(idx, 1);
+  saveIdb('h', h); dr(); dm();
+}
+
+function clearChat() {
+  if (c < 0) return;
+  if (confirm('Barcha xabar va fayllarni ochirasizmi?')) {
+    h[l[c].i] = []; saveIdb('h', h); dr(); dm();
+  }
+}
+
 function sv(k, t, s, tp, fn) {
   if (!h[k]) h[k] = [];
   h[k].push({ t: t, s: s, tm: nowT(), tp: tp || 'msg', fn: fn || '' });
-  if (h[k].length > 40) h[k].shift();
-  try { localStorage.setItem('oila_h', JSON.stringify(h)); } catch(e) { h[k].splice(0, 10); localStorage.setItem('oila_h', JSON.stringify(h)); }
+  saveIdb('h', h);
   dr(); if (c >= 0 && l[c].i === k) dm();
 }
 
@@ -227,7 +259,7 @@ function dm() {
     if (arr[i].tp === 'img') content = '<img src="' + arr[i].t + '">';
     else if (arr[i].tp === 'aud') content = '<audio controls src="' + arr[i].t + '"></audio>';
     else if (arr[i].tp === 'file') content = '<a class="fcard" href="' + arr[i].t + '" download="' + arr[i].fn + '">📄 <span>' + arr[i].fn + ' (Yuklash)</span></a>';
-    ma.innerHTML += '<div class="m ' + arr[i].s + '">' + content + '<span class="tm">' + arr[i].tm + (arr[i].s==='me'?' ✓✓':'') + '</span></div>';
+    ma.innerHTML += '<div class="m ' + arr[i].s + '"><span class="del-m" onclick="delMsg(' + i + ')" title="Ochirish">×</span>' + content + '<span class="tm">' + arr[i].tm + (arr[i].s==='me'?' ✓✓':'') + '</span></div>';
   }
   ma.scrollTop = ma.scrollHeight;
 }function sm() {
@@ -241,16 +273,16 @@ function dm() {
 function sendFile(inp) {
   if (c < 0 || !inp.files[0]) return;
   var f = inp.files[0];
-  if (f.size > 3000000) { alert('Fayl hajmi 3 MB dan kichik bolsin!'); return; }
+  if (f.size > 15000000) { alert('Fayl hajmi 15 MB dan kichik bolsin!'); return; }
   var reader = new FileReader();
   reader.onload = function(e) {
     if (f.type.startsWith('image/')) {
       var img = new Image();
       img.onload = function() {
-        var cvs = document.createElement('canvas'), scale = Math.min(500 / img.width, 1);
+        var cvs = document.createElement('canvas'), scale = Math.min(800 / img.width, 1);
         cvs.width = img.width * scale; cvs.height = img.height * scale;
         cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
-        var dUrl = cvs.toDataURL('image/jpeg', 0.65);
+        var dUrl = cvs.toDataURL('image/jpeg', 0.75);
         sendSig(l[c].i, { tp: 'img', tx: dUrl });
         sv(l[c].i, dUrl, 'me', 'img');
       };
@@ -319,9 +351,7 @@ function pollDb() {
       document.getElementById('st').innerText = 'Qayta ulanmoqda...';
       setTimeout(pollDb, 2000);
     });
-}
-
-function parseCand(c) { return typeof c === 'string' ? JSON.parse(c) : c; }
+}function parseCand(c) { return typeof c === 'string' ? JSON.parse(c) : c; }
 function flushCands() {
   while (candQueue.length > 0 && pc && pc.remoteDescription) {
     pc.addIceCandidate(new RTCIceCandidate(parseCand(candQueue.shift()))).catch(function(){});
@@ -336,7 +366,7 @@ function handleSignal(d) {
   }
   if (d.tp === 'offer') {
     if (pc) {
-      if (d.vid) document.getElementById('ca').style.display = 'none';
+      document.getElementById('ca').style.display = d.vid ? 'none' : 'block';
       pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: d.sdp })).then(function(){ flushCands(); return pc.createAnswer(); })
         .then(function(a){ return pc.setLocalDescription(a).then(function(){ sendSig(d.f, { tp: 'answer', sdp: a.sdp }); }); });
       return;
@@ -357,6 +387,7 @@ function handleSignal(d) {
     if (pc && pc.remoteDescription) pc.addIceCandidate(new RTCIceCandidate(parseCand(d.c))).catch(function(){});
     else candQueue.push(d.c);
   }
+  if (d.tp === 'vid_off') { document.getElementById('ca').style.display = 'block'; }
   if (d.tp === 'end') { en(true); }
 }
 
@@ -371,7 +402,11 @@ function mkPc(to) {
       { urls: t2, username: 'openrelayproject', credential: 'openrelayproject' }
     ]
   });
-  ls.getTracks().forEach(function(t) { pc.addTrack(t, ls); });
+  vidSender = null;
+  ls.getTracks().forEach(function(t) {
+    var snd = pc.addTrack(t, ls);
+    if (t.kind === 'video') vidSender = snd;
+  });
   pc.onicecandidate = function(e) { if (e.candidate) sendSig(to, { tp: 'cand', c: JSON.stringify(e.candidate) }); };
   pc.ontrack = function(e) {
     var rv = document.getElementById('rv');
@@ -413,24 +448,33 @@ function an() {
 }
 
 function tv() {
+  if (!pc) return;
   if (!vo) {
     navigator.mediaDevices.getUserMedia({ video: true }).then(function(v) {
-      var vt = v.getVideoTracks()[0]; ls.addTrack(vt);
+      var vt = v.getVideoTracks()[0];
+      ls.addTrack(vt);
       var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
       vo = true; document.getElementById('vb').style.background = '#2b5278';
-      pc.addTrack(vt, ls);
-      pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o.sdp, vid: true }); }); });
+      if (vidSender) {
+        vidSender.replaceTrack(vt);
+        sendSig(remId, { tp: 'offer', sdp: pc.localDescription.sdp, vid: true });
+      } else {
+        vidSender = pc.addTrack(vt, ls);
+        pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o.sdp, vid: true }); }); });
+      }
     }).catch(function() { alert('Kamera xatosi!'); });
   } else {
     ls.getVideoTracks().forEach(function(t) { t.stop(); ls.removeTrack(t); });
+    if (vidSender) vidSender.replaceTrack(null);
     document.getElementById('lv').style.display = 'none'; vo = false; document.getElementById('vb').style.background = '#242f3d';
+    sendSig(remId, { tp: 'vid_off' });
   }
 }
 
 function tm() { mo = !mo; ls.getAudioTracks()[0].enabled = mo; document.getElementById('mb').style.background = mo ? '#242f3d' : '#ff3b30'; }
 
 function en(noSig) {
-  stopRing(); offSdp = null; incVid = false; mo = true;
+  stopRing(); offSdp = null; incVid = false; mo = true; vidSender = null;
   document.getElementById('ab').style.display = 'none';
   document.getElementById('vb').style.background = '#242f3d';
   document.getElementById('mb').style.background = '#242f3d';
