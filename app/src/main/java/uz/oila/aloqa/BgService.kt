@@ -32,25 +32,46 @@ class BgService : Service() {
                         conn.connectTimeout = 5000
                         if (conn.responseCode == 200) {
                             val txt = conn.inputStream.bufferedReader().readText()
-                            val hasOffer = txt.contains("\"offer\"")
-                            val hasMsg = txt.contains("\"msg\"") || txt.contains("\"img\"") || txt.contains("\"aud\"") || txt.contains("\"file\"") || txt.contains("\"loc\"") || txt.contains("\"rem\"")
-                            val now = System.currentTimeMillis()
-                            if ((hasOffer || hasMsg) && (now - lastAlertTime > 6000)) {
-                                lastAlertTime = now
-                                var caller = ""
+                            if (txt.isNotEmpty() && txt != "null") {
+                                var isCall = false
+                                var sender = ""
+                                var preview = ""
                                 try {
                                     val j = JSONObject(txt)
                                     val keys = j.keys()
                                     while (keys.hasNext()) {
                                         val item = j.getJSONObject(keys.next())
-                                        if (item.optString("tp") == "offer") caller = item.optString("f")
+                                        val tp = item.optString("tp")
+                                        val sn = item.optString("sn").ifEmpty { item.optString("f") }
+                                        if (tp == "offer") {
+                                            isCall = true; sender = sn
+                                            preview = if (item.optBoolean("vid")) "📹 Kiruvchi video qongiroq" else "📞 Kiruvchi ovozli qongiroq"
+                                        } else if (tp == "msg") {
+                                            sender = sn; preview = item.optString("tx")
+                                        } else if (tp == "img") {
+                                            sender = sn; preview = "📷 Rasm yubordi"
+                                        } else if (tp == "aud") {
+                                            sender = sn; preview = "🎤 Ovozli xabar"
+                                        } else if (tp == "file") {
+                                            sender = sn; preview = "📎 Fayl: " + item.optString("fn")
+                                        } else if (tp == "loc") {
+                                            sender = sn; preview = "📍 Joylashuv yubordi"
+                                        } else if (tp == "rem") {
+                                            sender = sn; preview = "⏰ Eslatma: " + item.optString("tx")
+                                        }
                                     }
                                 } catch (_: Exception) {}
-                                alertCall(
-                                    if (hasOffer) "Kiruvchi qongiroq ($caller)" else "Yangi xabar keldi",
-                                    if (hasOffer) "Javob berish yoki rad etish" else "Oqish uchun bosing",
-                                    hasOffer, caller
-                                )
+
+                                val now = System.currentTimeMillis()
+                                if (preview.isNotEmpty() && (now - lastAlertTime > 5000)) {
+                                    lastAlertTime = now
+                                    alertCall(
+                                        if (sender.isNotEmpty()) sender else "Oilaviy Aloqa",
+                                        preview,
+                                        isCall,
+                                        sender
+                                    )
+                                }
                             }
                         }
                     } catch (_: Exception) {}
@@ -68,7 +89,9 @@ class BgService : Service() {
         }
         val pi = PendingIntent.getActivity(this, 2, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = NotificationCompat.Builder(this, if (isCall) "call_ch" else "msg_ch")
-            .setContentTitle(title).setContentText(msg)
+            .setContentTitle(title)
+            .setContentText(msg)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(msg))
             .setSmallIcon(if (isCall) android.R.drawable.sym_call_incoming else android.R.drawable.sym_action_chat)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(if (isCall) NotificationCompat.CATEGORY_CALL else NotificationCompat.CATEGORY_MESSAGE)
