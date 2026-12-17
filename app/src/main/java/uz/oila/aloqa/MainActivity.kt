@@ -1,7 +1,9 @@
 package uz.oila.aloqa
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
 import android.media.AudioManager
+import android.net.Uri
 import android.os.*
 import android.webkit.*
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +23,7 @@ class MainActivity : AppCompatActivity() {
     private var active = true
     private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
     private val port = 18765
+    private var fileCallback: ValueCallback<Array<Uri>>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,11 +46,26 @@ class MainActivity : AppCompatActivity() {
         wv.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
+            databaseEnabled = true
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = true
         }
         wv.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(req: PermissionRequest) { req.grant(req.resources) }
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                fileCallback?.onReceiveValue(null)
+                fileCallback = filePathCallback
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+                startActivityForResult(Intent.createChooser(intent, "Fayl tanlang"), 101)
+                return true
+            }
             override fun onConsoleMessage(cm: ConsoleMessage): Boolean {
                 val msg = cm.message()
                 if (msg.startsWith("SET_MY_ID:")) {
@@ -58,6 +76,15 @@ class MainActivity : AppCompatActivity() {
             }
         }
         wv.loadUrl("http://" + "localhost:" + port + "/")
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 101) {
+            val res = if (resultCode == Activity.RESULT_OK && data?.data != null) arrayOf(data.data!!) else null
+            fileCallback?.onReceiveValue(res)
+            fileCallback = null
+        }
     }
 
     private fun startLocalBridge() {
@@ -100,7 +127,7 @@ class MainActivity : AppCompatActivity() {
                             } else {
                                 val conn = URL(dbUrl + path).openConnection() as HttpURLConnection
                                 conn.requestMethod = method
-                                conn.connectTimeout = 5000
+                                conn.connectTimeout = 10000
                                 if (method == "POST") {
                                     conn.doOutput = true
                                     conn.outputStream.write(bodyBytes)
