@@ -2,7 +2,7 @@
 android {
     namespace = "uz.oila.aloqa"
     compileSdk = 34
-    defaultConfig { applicationId = "uz.oila.aloqa"; minSdk = 24; targetSdk = 34; versionCode = 1; versionName = "1.0" }
+    defaultConfig { applicationId = "uz.oila.aloqa"; minSdk = 24; targetSdk = 33; versionCode = 1; versionName = "1.0" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }
