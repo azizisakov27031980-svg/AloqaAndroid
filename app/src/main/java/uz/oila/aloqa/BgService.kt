@@ -1,6 +1,8 @@
 package uz.oila.aloqa
 import android.app.*
 import android.content.*
+import android.media.Ringtone
+import android.media.RingtoneManager
 import android.os.*
 import androidx.core.app.NotificationCompat
 import java.net.HttpURLConnection
@@ -11,6 +13,7 @@ class BgService : Service() {
     private var running = true
     private var lastAlertTime = 0L
     private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
+    private var bgRing: Ringtone? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createChannels()
@@ -19,6 +22,7 @@ class BgService : Service() {
             .setContentTitle("Oilaviy Aloqa")
             .setContentText("Fonda onlayn ishlamoqda")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setOngoing(true)
             .setContentIntent(openIntent)
             .build()
         startForeground(1, notif)
@@ -30,11 +34,13 @@ class BgService : Service() {
                     try {
                         val conn = URL("$dbUrl/inbox/$myId.json").openConnection() as HttpURLConnection
                         conn.connectTimeout = 5000
+                        conn.readTimeout = 5000
                         if (conn.responseCode == 200) {
                             val txt = conn.inputStream.bufferedReader().readText()
                             if (txt.isNotEmpty() && txt != "null") {
                                 var isCall = false
                                 var sender = ""
+                                var callerNum = ""
                                 var preview = ""
                                 try {
                                     val j = JSONObject(txt)
@@ -42,10 +48,14 @@ class BgService : Service() {
                                     while (keys.hasNext()) {
                                         val item = j.getJSONObject(keys.next())
                                         val tp = item.optString("tp")
-                                        val sn = item.optString("sn").ifEmpty { item.optString("f") }
+                                        val fNum = item.optString("f")
+                                        val sn = item.optString("sn").ifEmpty { fNum }
                                         if (tp == "offer") {
-                                            isCall = true; sender = sn
+                                            isCall = true; sender = sn; callerNum = fNum.replace("+", "")
                                             preview = if (item.optBoolean("vid")) "📹 Kiruvchi video qongiroq" else "📞 Kiruvchi ovozli qongiroq"
+                                        } else if (tp == "end") {
+                                            stopBgRing()
+                                            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).cancel(2)
                                         } else if (tp == "msg") {
                                             sender = sn; preview = item.optString("tx")
                                         } else if (tp == "img") {
@@ -63,23 +73,41 @@ class BgService : Service() {
                                 } catch (_: Exception) {}
 
                                 val now = System.currentTimeMillis()
-                                if (preview.isNotEmpty() && (now - lastAlertTime > 5000)) {
+                                if (preview.isNotEmpty() && (now - lastAlertTime > 4500)) {
                                     lastAlertTime = now
+                                    if (isCall) playBgRing()
                                     alertCall(
                                         if (sender.isNotEmpty()) sender else "Oilaviy Aloqa",
                                         preview,
                                         isCall,
-                                        sender
+                                        callerNum
                                     )
                                 }
+                            } else {
+                                stopBgRing()
                             }
                         }
                     } catch (_: Exception) {}
+                } else {
+                    stopBgRing()
                 }
-                Thread.sleep(2200)
+                Thread.sleep(2000)
             }
         }.start()
         return START_STICKY
+    }
+
+    private fun playBgRing() {
+        try {
+            if (bgRing?.isPlaying == true) return
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+            bgRing = RingtoneManager.getRingtone(applicationContext, uri)
+            bgRing?.play()
+        } catch (_: Exception) {}
+    }
+
+    private fun stopBgRing() {
+        try { bgRing?.stop() } catch (_: Exception) {}
     }
 
     private fun alertCall(title: String, msg: String, isCall: Boolean, callerId: String) {
@@ -88,14 +116,15 @@ class BgService : Service() {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
         val pi = PendingIntent.getActivity(this, 2, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val b = NotificationCompat.Builder(this, if (isCall) "call_ch" else "msg_ch")
+        val chId = if (isCall) "call_ch_v2" else "msg_ch_v2"
+        val b = NotificationCompat.Builder(this, chId)
             .setContentTitle(title)
             .setContentText(msg)
             .setStyle(NotificationCompat.BigTextStyle().bigText(msg))
             .setSmallIcon(if (isCall) android.R.drawable.sym_call_incoming else android.R.drawable.sym_action_chat)
             .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(if (isCall) NotificationCompat.CATEGORY_CALL else NotificationCompat.CATEGORY_MESSAGE)
-            .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setContentIntent(pi)
 
@@ -115,11 +144,15 @@ class BgService : Service() {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
             nm.createNotificationChannel(NotificationChannel("bg_ch", "Fon xizmati", NotificationManager.IMPORTANCE_LOW))
-            nm.createNotificationChannel(NotificationChannel("msg_ch", "Xabarlar", NotificationManager.IMPORTANCE_HIGH))
-            nm.createNotificationChannel(NotificationChannel("call_ch", "Qongiroqlar", NotificationManager.IMPORTANCE_HIGH))
+            val msgCh = NotificationChannel("msg_ch_v2", "Yangi xabarlar", NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) }
+            val callCh = NotificationChannel("call_ch_v2", "Kiruvchi qongiroqlar", NotificationManager.IMPORTANCE_HIGH).apply {
+                enableVibration(true); lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            nm.createNotificationChannel(msgCh)
+            nm.createNotificationChannel(callCh)
         }
     }
 
-    override fun onDestroy() { running = false; super.onDestroy() }
+    override fun onDestroy() { running = false; stopBgRing(); super.onDestroy() }
     override fun onBind(intent: Intent?): IBinder? = null
 }
