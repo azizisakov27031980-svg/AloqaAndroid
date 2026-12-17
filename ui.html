@@ -210,11 +210,12 @@ body{background:var(--bg);color:var(--txt);height:100vh;display:flex;overflow:hi
  </div>
 </div>
 
-<div class="pop-mod" id="imgMod" onclick="if(event.target===this)this.classList.remove('show')">
- <img id="bigImg" style="max-width:95%;max-height:80vh;border-radius:12px">
- <div style="display:flex;gap:12px;margin-top:12px">
-  <a id="dlBigImg" class="btn" style="background:#00c853;text-decoration:none" download="rasm.jpg">⬇ Yuklash</a>
-  <button class="btn" style="background:#ff3b30" onclick="document.getElementById('imgMod').classList.remove('show')">Yopish</button>
+<div class="pop-mod" id="imgMod" style="flex-direction:column" onclick="if(event.target===this)this.style.display='none'">
+ <button class="btn" style="position:absolute;top:16px;right:16px;background:#ff3b30;font-size:18px;padding:6px 13px;z-index:10" onclick="document.getElementById('imgMod').style.display='none'">✕</button>
+ <img id="bigImg" style="max-width:95%;max-height:74vh;border-radius:12px;object-fit:contain">
+ <div style="display:flex;gap:14px;margin-top:16px">
+  <button class="btn" style="background:#00c853;padding:10px 18px" onclick="downloadCurrentImg()">⬇ Yuklash</button>
+  <button class="btn" style="background:#ff3b30;padding:10px 18px" onclick="document.getElementById('imgMod').style.display='none'">Yopish</button>
  </div>
 </div>
 
@@ -1008,5 +1009,6 @@ function toggleCallRec() {
 </script>
 </body>
 </html>
+
 
 
