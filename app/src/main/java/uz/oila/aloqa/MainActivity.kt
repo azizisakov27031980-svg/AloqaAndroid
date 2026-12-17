@@ -5,6 +5,7 @@ import android.content.Intent
 import android.media.AudioManager
 import android.net.Uri
 import android.os.*
+import android.speech.tts.TextToSpeech
 import android.webkit.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -13,10 +14,12 @@ import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URL
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     companion object {
         var isForeground = false
+        var inCall = false
         private var serverSocket: ServerSocket? = null
     }
     private lateinit var wv: WebView
@@ -24,6 +27,7 @@ class MainActivity : AppCompatActivity() {
     private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
     private val port = 18765
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var tts: TextToSpeech? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,6 +35,12 @@ class MainActivity : AppCompatActivity() {
             Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA,
             Manifest.permission.MODIFY_AUDIO_SETTINGS, Manifest.permission.POST_NOTIFICATIONS
         ), 1)
+
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                tts?.language = Locale("uz", "UZ")
+            }
+        }
 
         val am = getSystemService(AUDIO_SERVICE) as AudioManager
         am.mode = AudioManager.MODE_IN_COMMUNICATION
@@ -71,6 +81,12 @@ class MainActivity : AppCompatActivity() {
                 if (msg.startsWith("SET_MY_ID:")) {
                     val id = msg.removePrefix("SET_MY_ID:").trim()
                     getSharedPreferences("oila", MODE_PRIVATE).edit().putString("my_id", id).apply()
+                } else if (msg == "CALL_ON") {
+                    inCall = true
+                } else if (msg == "CALL_OFF") {
+                    inCall = false
+                } else if (msg == "SPEAK_CONNECTED") {
+                    tts?.speak("Aloqa ulandi", TextToSpeech.QUEUE_FLUSH, null, "conn")
                 }
                 return true
             }
@@ -150,6 +166,7 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() { super.onPause(); isForeground = false }
     override fun onDestroy() {
         active = false
+        tts?.shutdown()
         try { serverSocket?.close() } catch (_: Exception) {}
         super.onDestroy()
     }
