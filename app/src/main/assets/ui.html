@@ -231,7 +231,7 @@ function handleSignal(d) {
   if (!d) return;
   if (d.tp === 'msg') { sv(d.f, d.tx, 'th', false); bp(800); }
   if (d.tp === 'img') { sv(d.f, d.tx, 'th', true); bp(800); }
-  if (d.tp === 'offer') {
+  if (d.tp === 'offer') { if (pc) { pc.setRemoteDescription(new RTCSessionDescription({ type: 'offer', sdp: d.sdp })).then(function(){ flushCands(); return pc.createAnswer(); }).then(function(a){ return pc.setLocalDescription(a).then(function(){ sendSig(d.f, { tp: 'answer', sdp: a.sdp }); }); }); return; }
     remId = d.f; offSdp = d.sdp; incVid = !!d.vid; candQueue = [];
     var u = l.find(function(a) { return a.i === remId; });
     document.getElementById('ct').innerText = u ? u.n : remId;
@@ -330,3 +330,4 @@ pollDb();
 </script>
 </body>
 </html>
+
