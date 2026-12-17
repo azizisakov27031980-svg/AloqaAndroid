@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oilaviy Aloqa</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#0e1621;color:#fff;height:100vh;display:flex;overflow:hidden}
+.sb{width:310px;background:#17212b;display:flex;flex-direction:column;border-right:1px solid #0a0f16;flex-shrink:0}
+.bar{padding:11px 14px;background:#131c24;display:flex;justify-content:space-between;align-items:center;font-size:13px;border-bottom:1px solid #0a0f16}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b30;margin-right:6px}.dot.on{background:#00e676}
+.id-btn{color:#6ab2f2;cursor:pointer;font-weight:bold;background:#1f2c3a;padding:4px 10px;border-radius:8px}
+.top{padding:10px;display:flex;gap:8px}.top input{flex:1;background:#242f3d;border:none;color:#fff;padding:9px 14px;border-radius:18px;outline:none}
+.btn{background:#2b5278;color:#fff;border:none;padding:8px 13px;border-radius:12px;cursor:pointer;font-weight:bold}
+.btn:hover{background:#356391}
+.af{display:none;padding:10px;background:#1f2c3a;flex-direction:column;gap:8px;border-bottom:1px solid #0a0f16}.af.show{display:flex}
+.af input{background:#242f3d;border:1px solid #2b5278;color:#fff;padding:8px;border-radius:8px;outline:none}
+.list{flex:1;overflow-y:auto}.item{padding:11px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.03)}
+.item:hover{background:#202b36}.item.act{background:#2b5278}
+.av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#4caf50,#2e7d32);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;flex-shrink:0}
+.main{flex:1;display:flex;flex-direction:column;background:#0e1621}
+.mh{height:56px;background:#17212b;padding:0 16px;display:flex;align-items:center;justify-content:space-between;visibility:hidden;border-bottom:1px solid #0a0f16}
+.msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.empty{margin:auto;background:#17212b;padding:12px 22px;border-radius:20px;color:#708499;font-size:14px}
+.m{max-width:68%;padding:9px 13px;border-radius:14px;font-size:14.5px;line-height:1.4;word-wrap:break-word}
+.me{align-self:flex-end;background:#2b5278;border-bottom-right-radius:4px}
+.th{align-self:flex-start;background:#182533;border-bottom-left-radius:4px}
+.tm{font-size:11px;color:#8eb7dc;float:right;margin-left:10px;margin-top:4px}
+.m img{max-width:100%;border-radius:10px;margin-top:4px;display:block}
+.ib{height:54px;background:#17212b;padding:8px 14px;display:flex;align-items:center;gap:10px;visibility:hidden;border-top:1px solid #0a0f16}
+.ib input[type=text]{flex:1;background:transparent;border:none;color:#fff;font-size:15px;outline:none}
+.info{width:260px;background:#17212b;border-left:1px solid #0a0f16;padding:24px 16px;text-align:center;visibility:hidden;flex-shrink:0}
+.mod{position:fixed;inset:0;background:rgba(10,15,22,0.97);z-index:99;display:none;flex-direction:column;align-items:center;justify-content:space-between;padding:28px 20px}
+.mod.show{display:flex}
+.vb{position:relative;width:100%;max-width:680px;flex:1;margin:18px 0;background:#17212b;border-radius:20px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid #2b5278}
+#rv{width:100%;height:100%;object-fit:cover}#lv{position:absolute;bottom:14px;right:14px;width:115px;height:155px;border-radius:12px;object-fit:cover;border:2px solid #6ab2f2;display:none}
+.cb{display:flex;gap:18px}.cc{width:62px;height:62px;border-radius:50%;border:none;color:#fff;font-weight:bold;font-size:13px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="sb">
+ <div class="bar"><div><span class="dot" id="dt"></span><span id="st">Ulanmoqda...</span></div><div class="id-btn" onclick="cp()">ID: <span id="id">...</span></div></div>
+ <div class="top"><input id="q" placeholder="Qidirish..." oninput="dr()"><button class="btn" onclick="document.getElementById('af').classList.toggle('show')">+</button></div>
+ <div class="af" id="af"><input id="nn" placeholder="Ismi (masalan: Telefon)"><input id="ni" type="number" placeholder="ID kodi (6 raqam)"><button class="btn" onclick="ad()">Saqlash</button></div>
+ <div class="list" id="ls"></div>
+</div>
+<div class="main">
+ <div class="mh" id="mh">
+  <div><b id="an"></b><div id="as" style="font-size:12px;color:#6ab2f2"></div></div>
+  <div style="display:flex;gap:8px">
+   <button class="btn" style="background:#00c853" onclick="cl(false)">Ovozli</button>
+   <button class="btn" style="background:#2b5278" onclick="cl(true)">Video</button>
+  </div>
+ </div>
+ <div class="msgs" id="ma"><div class="empty">Chapdan kontaktni tanlang yoki + bosing</div></div>
+ <div class="ib" id="ib">
+  <label class="btn" style="padding:7px 11px;background:#242f3d">📷<input type="file" accept="image/*" style="display:none" onchange="sendImg(this)"></label>
+  <input type="text" id="mi" placeholder="Xabar yozing..." onkeypress="if(event.key==='Enter')sm()">
+  <button class="btn" onclick="sm()">➤</button>
+ </div>
+</div>
+<div class="info" id="ip">
+ <div style="width:80px;height:80px;border-radius:50%;background:#4caf50;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:bold" id="iav">U</div>
+ <h3 id="inm">Uy</h3>
+ <p id="iid" style="color:#6ab2f2;margin:6px 0 20px;font-size:14px">ID: 000000</p>
+ <button class="btn" style="width:100%;margin-bottom:10px;background:#242f3d" onclick="cpContact()">ID nusxa olish</button>
+ <button class="btn" style="width:100%;background:#ff3b30" onclick="dl()">Kontaktni ochirish</button>
+</div>
+<div class="mod" id="md">
+ <div style="text-align:center"><h2 id="ct"></h2><p id="cs" style="color:#6ab2f2;margin-top:5px"></p></div>
+ <div class="vb"><div id="ca" style="color:#6ab2f2;font-weight:bold;font-size:20px">OVOZLI ALOQA</div><video id="rv" autoplay playsinline></video><video id="lv" autoplay muted playsinline></video></div>
+ <div class="cb">
+  <button class="cc" id="vb" style="background:#242f3d" onclick="tv()">Video</button>
+  <button class="cc" id="mb" style="background:#242f3d" onclick="tm()">Ovoz</button>
+  <button class="cc" id="ab" style="background:#00c853;display:none" onclick="an()">Javob</button>
+  <button class="cc" id="ff3b30" style="background:#ff3b30" onclick="en()">Uzish</button>
+ </div>
+</div>
+<script>
+var id = localStorage.getItem('oila_id');
+if (!id) { id = String(Math.floor(100000 + Math.random() * 900000)); localStorage.setItem('oila_id', id); }
+document.getElementById('id').innerText = id;
+console.log("SET_MY_ID:" + id);
+
+var l = JSON.parse(localStorage.getItem('oila_l') || '[]');
+var h = JSON.parse(localStorage.getItem('oila_h') || '{}');
+var c = -1, pc = null, ls = null, vo = false, mo = true, rg = null, remId = '', offSdp = null, incVid = false;
+
+function nowT() { var d = new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+
+function dr() {
+  var listEl = document.getElementById('ls'), query = document.getElementById('q').value.toLowerCase();
+  listEl.innerHTML = '';
+  for (var i = 0; i < l.length; i++) {
+    if (l[i].n.toLowerCase().indexOf(query) !== -1 || l[i].i.indexOf(query) !== -1) {
+      var arr = h[l[i].i] || [], last = arr.length ? arr[arr.length-1] : null;
+      var sub = last ? (last.img ? '📷 Rasm' : last.t) : 'ID: ' + l[i].i;
+      listEl.innerHTML += '<div class="item' + (i === c ? ' act' : '') + '" onclick="op(' + i + ')"><div class="av">' + l[i].n[0].toUpperCase() + '</div><div style="flex:1;overflow:hidden"><div style="display:flex;justify-content:space-between"><b>' + l[i].n + '</b><span style="font-size:11px;color:#8ea8c3">' + (last?last.tm:'') + '</span></div><div style="font-size:12px;color:#8ea8c3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + sub + '</div></div></div>';
+    }
+  }
+}
+dr();
+
+function ad() {
+  var nVal = document.getElementById('nn').value.trim(), iVal = document.getElementById('ni').value.trim();
+  if (nVal && iVal) {
+    l.push({ n: nVal, i: iVal }); localStorage.setItem('oila_l', JSON.stringify(l));
+    document.getElementById('nn').value = ''; document.getElementById('ni').value = '';
+    document.getElementById('af').classList.remove('show'); dr(); op(l.length - 1);
+  }
+}
+
+function op(i) {
+  c = i;
+  document.getElementById('mh').style.visibility = 'visible';
+  document.getElementById('ib').style.visibility = 'visible';
+  document.getElementById('ip').style.visibility = 'visible';
+  document.getElementById('an').innerText = l[i].n;
+  document.getElementById('as').innerText = 'ID: ' + l[i].i;
+  document.getElementById('iav').innerText = l[i].n[0].toUpperCase();
+  document.getElementById('inm').innerText = l[i].n;
+  document.getElementById('iid').innerText = 'ID: ' + l[i].i;
+  dr(); dm();
+}
+
+function dl() {
+  if(c<0) return; l.splice(c, 1); localStorage.setItem('oila_l', JSON.stringify(l)); c = -1;
+  document.getElementById('mh').style.visibility = 'hidden'; document.getElementById('ib').style.visibility = 'hidden';
+  document.getElementById('ip').style.visibility = 'hidden'; document.getElementById('ma').innerHTML = '<div class="empty">Kontakt ochirildi</div>'; dr();
+}
+
+function sv(k, t, s, isImg) {
+  if (!h[k]) h[k] = [];
+  h[k].push({ t: t, s: s, tm: nowT(), img: !!isImg });
+  if (h[k].length > 50) h[k].shift();
+  localStorage.setItem('oila_h', JSON.stringify(h));
+  dr(); if (c >= 0 && l[c].i === k) dm();
+}
+
+function dm() {
+  var ma = document.getElementById('ma'); ma.innerHTML = '';
+  if (c < 0) return;
+  var arr = h[l[c].i] || [];
+  for (var i = 0; i < arr.length; i++) {
+    var content = arr[i].img ? '<img src="' + arr[i].t + '">' : arr[i].t;
+    ma.innerHTML += '<div class="m ' + arr[i].s + '">' + content + '<span class="tm">' + arr[i].tm + (arr[i].s==='me'?' ✓✓':'') + '</span></div>';
+  }
+  ma.scrollTop = ma.scrollHeight;
+}
+function sm() {
+  var mi = document.getElementById('mi');
+  if (c >= 0 && mi.value.trim()) {
+    sendSig(l[c].i, { tp: 'msg', tx: mi.value.trim() });
+    sv(l[c].i, mi.value.trim(), 'me', false); mi.value = '';
+  }
+}
+
+function sendImg(inp) {
+  if (c < 0 || !inp.files[0]) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var cvs = document.createElement('canvas'), scale = Math.min(450 / img.width, 1);
+      cvs.width = img.width * scale; cvs.height = img.height * scale;
+      cvs.getContext('2d').drawImage(img, 0, 0, cvs.width, cvs.height);
+      var dataUrl = cvs.toDataURL('image/jpeg', 0.6);
+      sendSig(l[c].i, { tp: 'img', tx: dataUrl });
+      sv(l[c].i, dataUrl, 'me', true);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(inp.files[0]);
+}
+
+function cp() { navigator.clipboard.writeText(id); alert('Sizning ID kodingiz nusxalandi: ' + id); }
+function cpContact() { if(c>=0){ navigator.clipboard.writeText(l[c].i); alert('Kontakt ID nusxalandi: ' + l[c].i); } }
+
+function bp(f) {
+  try { var x = new (window.AudioContext || window.webkitAudioContext)(), o = x.createOscillator(); o.frequency.value = f; o.connect(x.destination); o.start(); setTimeout(function() { o.stop(); }, 300); } catch (e) {}
+}
+function sr(v) { clearInterval(rg); rg = setInterval(function() { bp(v ? 650 : 425); }, v ? 1000 : 2000); }
+
+function setNetStatus(on) {
+  if (on) {
+    document.getElementById('dt').classList.add('on');
+    document.getElementById('st').innerText = 'Onlayn';
+  } else {
+    document.getElementById('dt').classList.remove('on');
+    document.getElementById('st').innerText = 'Qayta ulanmoqda...';
+  }
+}
+
+function sendSig(to, obj) {
+  obj.f = id;
+  obj.to = to;
+  console.log("SEND_SIG:" + JSON.stringify(obj));
+}
+
+function onIncomingData(raw) {
+  try {
+    var d = JSON.parse(raw);
+    if (d.tp === 'msg') { sv(d.f, d.tx, 'th', false); bp(800); }
+    if (d.tp === 'img') { sv(d.f, d.tx, 'th', true); bp(800); }
+    if (d.tp === 'offer') {
+      remId = d.f; offSdp = d.sdp; incVid = !!d.vid;
+      var u = l.find(function(a) { return a.i === remId; });
+      document.getElementById('ct').innerText = u ? u.n : remId;
+      document.getElementById('cs').innerText = incVid ? 'Kiruvchi video qongiroq...' : 'Kiruvchi ovozli qongiroq...';
+      document.getElementById('ab').style.display = 'block';
+      document.getElementById('md').classList.add('show');
+      sv(remId, incVid ? '📹 Kiruvchi video qongiroq' : '📞 Kiruvchi ovozli qongiroq', 'th', false); sr(1);
+    }
+    if (d.tp === 'answer' && pc) { clearInterval(rg); document.getElementById('cs').innerText = 'Aloqada ✅'; pc.setRemoteDescription(new RTCSessionDescription(d.sdp)); }
+    if (d.tp === 'cand' && pc) { pc.addIceCandidate(new RTCIceCandidate(d.c)); }
+    if (d.tp === 'end') { en(true); }
+  } catch (x) {}
+}
+
+function mkPc(to) {
+  pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:https://google.com' }, { urls: 'stun:https://google.com' }] });
+  ls.getTracks().forEach(function(t) { pc.addTrack(t, ls); });
+  pc.onicecandidate = function(e) { if (e.candidate) sendSig(to, { tp: 'cand', c: e.candidate }); };
+  pc.ontrack = function(e) {
+    document.getElementById('rv').srcObject = e.streams[0];
+    if (e.streams[0].getVideoTracks().length > 0) document.getElementById('ca').style.display = 'none';
+  };
+}
+
+function cl(withVideo) {
+  remId = l[c].i; vo = withVideo;
+  navigator.mediaDevices.getUserMedia({ audio: true, video: withVideo }).then(function(s) {
+    ls = s;
+    if (withVideo) {
+      var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
+      document.getElementById('vb').style.background = '#2b5278';
+    }
+    document.getElementById('ct').innerText = l[c].n;
+    document.getElementById('cs').innerText = withVideo ? 'Video qongiroq...' : 'Ovozli qongiroq...';
+    document.getElementById('ab').style.display = 'none';
+    document.getElementById('md').classList.add('show');
+    sv(remId, withVideo ? '📹 Chiquvchi video qongiroq' : '📞 Chiquvchi ovozli qongiroq', 'me', false); sr(0);
+    mkPc(remId);
+    pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o, vid: withVideo }); }); });
+  }).catch(function() { alert('Mikrofon yoki kameraga ruxsat bering!'); });
+}
+
+function an() {
+  clearInterval(rg); vo = incVid;
+  navigator.mediaDevices.getUserMedia({ audio: true, video: incVid }).then(function(s) {
+    ls = s;
+    if (incVid) {
+      var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
+      document.getElementById('vb').style.background = '#2b5278';
+    }
+    document.getElementById('ab').style.display = 'none';
+    document.getElementById('cs').innerText = 'Aloqada ✅';
+    mkPc(remId);
+    pc.setRemoteDescription(new RTCSessionDescription(offSdp)).then(function() { return pc.createAnswer(); })
+      .then(function(a) { return pc.setLocalDescription(a).then(function() { sendSig(remId, { tp: 'answer', sdp: a }); }); });
+  }).catch(function() { alert('Ruxsat berilmadi!'); });
+}
+
+function tv() {
+  if (!vo) {
+    navigator.mediaDevices.getUserMedia({ video: true }).then(function(v) {
+      var vt = v.getVideoTracks()[0]; ls.addTrack(vt);
+      var lv = document.getElementById('lv'); lv.srcObject = ls; lv.style.display = 'block';
+      vo = true; document.getElementById('vb').style.background = '#2b5278';
+      pc.addTrack(vt, ls);
+      pc.createOffer().then(function(o) { return pc.setLocalDescription(o).then(function() { sendSig(remId, { tp: 'offer', sdp: o, vid: true }); }); });
+    }).catch(function() { alert('Kamera xatosi!'); });
+  } else {
+    ls.getVideoTracks().forEach(function(t) { t.stop(); ls.removeTrack(t); });
+    document.getElementById('lv').style.display = 'none'; vo = false; document.getElementById('vb').style.background = '#242f3d';
+  }
+}
+
+function tm() { mo = !mo; ls.getAudioTracks()[0].enabled = mo; document.getElementById('mb').style.background = mo ? '#242f3d' : '#ff3b30'; }
+
+function en(noSig) {
+  clearInterval(rg); if (!noSig && remId) sendSig(remId, { tp: 'end' });
+  if (pc) pc.close(); pc = null; if (ls) ls.getTracks().forEach(function(t) { t.stop(); });
+  document.getElementById('md').classList.remove('show'); document.getElementById('rv').srcObject = null;
+  document.getElementById('lv').style.display = 'none'; document.getElementById('ca').style.display = 'block'; vo = false; remId = '';
+}
+</script>
+</body>
+</html>
