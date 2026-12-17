@@ -8,11 +8,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import java.io.DataInputStream
 import java.net.HttpURLConnection
+import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.URL
 
 class MainActivity : AppCompatActivity() {
-    companion object { var isForeground = false }
+    companion object {
+        var isForeground = false
+        private var serverSocket: ServerSocket? = null
+    }
     private lateinit var wv: WebView
     private var active = true
     private val dbUrl = "https://" + "oila-aloqa" + "-default-rtdb." + "firebaseio.com"
@@ -57,10 +61,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startLocalBridge() {
+        try { serverSocket?.close() } catch (_: Exception) {}
         Thread {
             try {
-                val server = ServerSocket(port)
-                while (active) {
+                val server = ServerSocket()
+                server.reuseAddress = true
+                server.bind(InetSocketAddress("127.0.0.1", port))
+                serverSocket = server
+                while (active && !server.isClosed) {
                     val sock = server.accept()
                     Thread {
                         try {
@@ -113,5 +121,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() { super.onResume(); isForeground = true }
     override fun onPause() { super.onPause(); isForeground = false }
-    override fun onDestroy() { active = false; super.onDestroy() }
+    override fun onDestroy() {
+        active = false
+        try { serverSocket?.close() } catch (_: Exception) {}
+        super.onDestroy()
+    }
 }
